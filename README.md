@@ -8,6 +8,22 @@ A lightweight self-hosted online documentation manager built with **Flask + SQLi
 
 ---
 
+## 界面预览 / Screenshots
+
+| 文档阅读 / Document view | 在线编辑 / Markdown editor |
+|---|---|
+| ![文档阅读](docs/screenshots/02-document.png) | ![在线编辑](docs/screenshots/03-editor.png) |
+
+| 用户管理 / User management | 公开分享 / Public share |
+|---|---|
+| ![用户管理](docs/screenshots/04-admin.png) | ![公开分享](docs/screenshots/05-share.png) |
+
+| 登录页 / Login |
+|---|
+| ![登录页](docs/screenshots/01-login.png) |
+
+---
+
 ## 中文文档
 
 ### 功能特性
