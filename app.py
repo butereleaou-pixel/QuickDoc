@@ -224,7 +224,13 @@ TRANSLATIONS = {
     "login.username": ("用户名", "Username"),
     "login.password": ("密码", "Password"),
     "login.submit": ("登录", "Sign in"),
-    "login.initial_admin": ("初始管理员: admin / admin123456", "Default admin: admin / admin123456"),
+    "login.no_account": ("还没有账号？", "No account yet?"),
+    "login.apply": ("申请账号", "Request an account"),
+    "login.apply_subject": ("QuickDoc 账号申请", "QuickDoc account request"),
+    "login.apply_body": (
+        "请填写下面的信息：\n\n姓名：\n单位 / 用途：\n期望的用户名：",
+        "Please fill in the details below:\n\nName:\nOrganization / purpose:\nUsername you want:",
+    ),
 
     # ---- 页面标题 ----
     "title.login": ("登录", "Sign in"),
@@ -1207,7 +1213,10 @@ LOGIN_HTML = BASE_HTML.replace("{% block login_body %}{% endblock %}", """
       <button class="btn btn-primary" style="width:100%" type="submit">{{ t('login.submit') }}</button>
     </div>
   </form>
-  <p class="muted" style="margin-top:12px;text-align:center">{{ t('login.initial_admin') }}</p>
+  <p class="muted" style="margin-top:14px;text-align:center">
+    {{ t('login.no_account') }}
+    <a href="mailto:mark@hotblaz.com?subject={{ t('login.apply_subject')|urlencode }}&amp;body={{ t('login.apply_body')|urlencode }}">{{ t('login.apply') }}</a>
+  </p>
   <div class="actions" style="justify-content:center;margin-top:10px">
     <a class="btn btn-sm {% if current_lang() == 'zh' %}btn-primary{% endif %}" href="{{ url_for('set_lang', code='zh') }}">{{ t('lang.zh') }}</a>
     <a class="btn btn-sm {% if current_lang() == 'en' %}btn-primary{% endif %}" href="{{ url_for('set_lang', code='en') }}">{{ t('lang.en') }}</a>
