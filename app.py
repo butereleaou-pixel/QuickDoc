@@ -11,6 +11,7 @@ quick-doc 在线文档管理器 (v7)
 - v7 新增：文档正文若含 ≥2 个 h2/h3，自动在顶部生成可点击跳转的目录
 """
 
+import json
 import os
 import secrets
 import sqlite3
@@ -134,6 +135,9 @@ def init_db():
         cur.execute("ALTER TABLE users ADD COLUMN created_at TEXT NOT NULL DEFAULT ''")
     if not _column_exists(cur, "folders", "visibility"):
         cur.execute("ALTER TABLE folders ADD COLUMN visibility TEXT NOT NULL DEFAULT 'private'")
+    # v8：文档类型 doc(默认,Markdown) / table(网格表格) / html(原生 HTML)
+    if not _column_exists(cur, "documents", "kind"):
+        cur.execute("ALTER TABLE documents ADD COLUMN kind TEXT NOT NULL DEFAULT 'doc'")
     conn.commit()
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -257,6 +261,77 @@ MD_EXTENSIONS = [
 
 def render_markdown(text):
     return md.markdown(text or "", extensions=MD_EXTENSIONS)
+
+
+# ----------------------------
+# 表格文档（kind='table'）
+# 正文以 JSON 存储：{"header": True, "cols": [...], "rows": [[...], ...]}
+# ----------------------------
+MAX_TABLE_ROWS = 200
+MAX_TABLE_COLS = 26
+DEFAULT_TABLE_ROWS = 6
+DEFAULT_TABLE_COLS = 4
+
+
+def _esc(value):
+    return (str(value)
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;"))
+
+
+def new_table_content(rows=DEFAULT_TABLE_ROWS, cols=DEFAULT_TABLE_COLS):
+    return json.dumps({
+        "header": True,
+        "cols": ["列 %d" % (i + 1) for i in range(cols)],
+        "rows": [["" for _ in range(cols)] for _ in range(rows)],
+    }, ensure_ascii=False)
+
+
+def load_table(content):
+    """把表格文档正文解析成 (cols, rows, header)。坏数据一律回退为空表，不抛异常。"""
+    try:
+        data = json.loads(content or "{}")
+        if not isinstance(data, dict):
+            raise ValueError("not dict")
+        cols = [str(c) for c in (data.get("cols") or [])][:MAX_TABLE_COLS]
+        rows_in = data.get("rows") or []
+        header = bool(data.get("header", True))
+        if not cols:
+            return ["列 1"], [[""]], header
+        width = len(cols)
+        rows = []
+        for r in rows_in[:MAX_TABLE_ROWS]:
+            if not isinstance(r, (list, tuple)):
+                continue
+            cells = [str(c) for c in r]
+            cells = (cells + [""] * width)[:width]
+            rows.append(cells)
+        if not rows:
+            rows = [[""] * width]
+        return cols, rows, header
+    except Exception:
+        return ["列 1"], [[""]], True
+
+
+def render_table_html(content):
+    """把表格 JSON 渲染成只读的 HTML 表格。"""
+    cols, rows, header = load_table(content)
+    out = ['<div class="tbl-wrap"><table class="doc-table">']
+    if header:
+        out.append("<thead><tr>")
+        for c in cols:
+            out.append("<th>%s</th>" % _esc(c))
+        out.append("</tr></thead>")
+    out.append("<tbody>")
+    for r in rows:
+        out.append("<tr>")
+        for c in r:
+            out.append("<td>%s</td>" % _esc(c).replace("\n", "<br>"))
+        out.append("</tr>")
+    out.append("</tbody></table></div>")
+    return "".join(out)
 
 
 # ----------------------------
@@ -404,10 +479,106 @@ BASE_HTML = """
     background:rgba(16,185,129,.35);border-color:rgba(16,185,129,.7);color:#fff;
   }
 
+  /* ===== v8：编辑器（Markdown / HTML） ===== */
+  .ed-shell{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .ed-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;
+           align-items:center;flex-wrap:wrap;background:#fbfcfe}
+  .ed-head .grow{flex:1;min-width:200px}
+  .ed-head input,.ed-head select{margin:0}
+  .ed-toolbar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;
+              padding:8px 12px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:53px;z-index:5}
+  .ed-toolbar .tb{border:1px solid transparent;background:transparent;border-radius:6px;
+                  padding:5px 9px;font-size:13px;cursor:pointer;color:#374151;line-height:1.2}
+  .ed-toolbar .tb:hover{background:#f3f4f6;border-color:var(--line)}
+  .ed-toolbar .tb b{font-weight:700}
+  .ed-toolbar .tb i{font-style:italic}
+  .ed-toolbar .divider{width:1px;height:18px;background:var(--line);margin:0 4px}
+  .ed-toolbar .spacer{flex:1}
+  .ed-body{display:flex;align-items:stretch;min-height:60vh}
+  .ed-pane{flex:1;min-width:0;display:flex;flex-direction:column}
+  .ed-pane + .ed-pane{border-left:1px solid var(--line)}
+  .ed-pane textarea{flex:1;border:0;border-radius:0;min-height:60vh;padding:18px 20px;
+                    font-size:14px;line-height:1.8;resize:none;tab-size:2}
+  .ed-pane textarea:focus{outline:none}
+  .ed-pane .pane-label{padding:6px 14px;font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+                       color:var(--muted);background:#fbfcfe;border-bottom:1px solid var(--line)}
+  .ed-preview{padding:20px 24px;overflow-y:auto;max-height:calc(100vh - 190px);flex:1}
+  .ed-foot{padding:8px 14px;border-top:1px solid var(--line);display:flex;gap:14px;
+           align-items:center;font-size:12px;color:var(--muted);background:#fbfcfe}
+  .ed-foot .spacer{flex:1}
+  .ed-hint{font-size:12px;color:var(--muted)}
+  .ed-body.preview-off .ed-pane.preview{display:none}
+
+  /* ===== v8：表格网格编辑器 ===== */
+  .tbl-bar{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;
+           gap:8px;align-items:center;flex-wrap:wrap;background:#fbfcfe}
+  .tbl-bar .grow{flex:1;min-width:180px}
+  .tbl-bar input{margin:0}
+  .tbl-scroll{overflow:auto;max-height:calc(100vh - 250px);background:#fff}
+  table.tbl-grid{border-collapse:separate;border-spacing:0;font-size:13.5px;min-width:100%}
+  table.tbl-grid th,table.tbl-grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+        padding:0;min-width:130px;vertical-align:top}
+  table.tbl-grid th:first-child,table.tbl-grid td:first-child{border-left:1px solid var(--line)}
+  table.tbl-grid thead th{position:sticky;top:0;z-index:2;background:#f3f4f6;font-weight:600}
+  table.tbl-grid .rownum{min-width:44px;width:44px;text-align:center;background:#f9fafb;
+        color:var(--muted);font-size:12px;vertical-align:middle;border-left:1px solid var(--line)}
+  table.tbl-grid .cell{outline:none;padding:8px 10px;min-height:34px;line-height:1.5;
+        white-space:pre-wrap;word-break:break-word}
+  table.tbl-grid .cell:focus{background:#eef2ff;box-shadow:inset 0 0 0 2px var(--primary)}
+  table.tbl-grid thead .cell{font-weight:600;color:#374151}
+  table.tbl-grid .colhead{display:flex;align-items:center;gap:4px}
+  table.tbl-grid .colhead .cell{flex:1}
+  table.tbl-grid .colhead .x{border:0;background:transparent;color:#9ca3af;cursor:pointer;
+        font-size:14px;padding:2px 6px;border-radius:4px}
+  table.tbl-grid .colhead .x:hover{background:#fee2e2;color:var(--danger)}
+  table.tbl-grid tbody tr:hover .rownum{background:#eef2ff;color:var(--primary)}
+
+  /* ===== v8：表格只读视图 ===== */
+  .tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:4px}
+  table.doc-table{border-collapse:collapse;width:100%;font-size:14px}
+  table.doc-table th,table.doc-table td{border:1px solid var(--line);padding:10px 12px;text-align:left;
+        vertical-align:top;line-height:1.6}
+  table.doc-table thead th{background:#f6f8fc;font-weight:600;color:#374151;
+        position:sticky;top:0;z-index:1}
+  table.doc-table tbody tr:nth-child(even){background:#fbfcfe}
+  table.doc-table tbody tr:hover{background:#f4f7ff}
+
+  /* ===== v8：HTML 文档渲染（iframe 隔离，保证是真实网页效果） ===== */
+  .html-shell{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .html-bar{padding:8px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;
+            align-items:center;background:#fbfcfe;font-size:12px;color:var(--muted)}
+  .html-frame{width:100%;height:calc(100vh - 210px);min-height:420px;border:0;display:block;background:#fff}
+
+  /* ===== v8：正文排版优化 ===== */
+  .md-body{font-size:15.5px;line-height:1.85;color:#1f2937;max-width:100%}
+  .md-body > *{max-width:880px}
+  .md-body > .tbl-wrap,.md-body > pre,.md-body > table{max-width:100%}
+  .md-body h1{font-size:1.65em;margin:1.4em 0 .6em}
+  .md-body h2{font-size:1.32em;margin:1.5em 0 .55em}
+  .md-body h3{font-size:1.12em;margin:1.3em 0 .5em}
+  .md-body p{margin:.75em 0}
+  .md-body ul,.md-body ol{padding-left:1.4em;margin:.7em 0}
+  .md-body li{margin:.28em 0}
+  .md-body img{max-width:100%;height:auto;border-radius:8px}
+  .md-body hr{border:0;border-top:1px solid var(--line);margin:1.8em 0}
+  .md-body table:not(.doc-table){border-collapse:collapse;width:100%;font-size:14px;margin:1em 0;
+        display:block;overflow-x:auto}
+  .md-body table:not(.doc-table) th{background:#f6f8fc}
+
+  .kind-badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:10.5px;
+        font-weight:600;vertical-align:middle;margin-left:6px}
+  .kind-doc{background:#e0e7ff;color:#3730a3}
+  .kind-table{background:#dcfce7;color:#166534}
+  .kind-html{background:#fef3c7;color:#92400e}
+
   @media (max-width: 820px){
     .layout{flex-direction:column}
     .sidebar{width:100%;flex:none;position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
     .main{padding:16px}
+    .ed-body{flex-direction:column}
+    .ed-pane + .ed-pane{border-left:0;border-top:1px solid var(--line)}
+    .ed-preview{max-height:none}
+    .html-frame{height:70vh}
   }
 </style>
 </head>
@@ -475,7 +646,7 @@ BASE_HTML = """
               <ul class="doc-list">
               {% for d in docs %}
                 <li class="{% if active_doc_id == d.id %}active{% endif %}">
-                  <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}</a>
+                  <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}{% if d.kind == 'table' %}<span class="kind-badge kind-table">表</span>{% elif d.kind == 'html' %}<span class="kind-badge kind-html">HTML</span>{% endif %}</a>
                   <span class="doc-actions">
                     <a class="btn btn-sm" href="{{ url_for('edit_doc', doc_id=d.id) }}">编辑</a>
                     <form method="post" action="{{ url_for('delete_doc', doc_id=d.id) }}"
@@ -507,7 +678,7 @@ BASE_HTML = """
           <ul class="doc-list">
           {% for d in unfiled %}
             <li class="{% if active_doc_id == d.id %}active{% endif %}">
-              <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}</a>
+              <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}{% if d.kind == 'table' %}<span class="kind-badge kind-table">表</span>{% elif d.kind == 'html' %}<span class="kind-badge kind-html">HTML</span>{% endif %}</a>
               <span class="doc-actions">
                 <a class="btn btn-sm" href="{{ url_for('edit_doc', doc_id=d.id) }}">编辑</a>
                 <form method="post" action="{{ url_for('delete_doc', doc_id=d.id) }}"
@@ -802,15 +973,74 @@ VIEW_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <textarea id="doc-raw" style="display:none">{{ doc.content }}</textarea>
 """)
 
-EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
-<div class="card">
-  <h2 style="margin-top:0">{{ '编辑文档' if doc else '新建文档' }}</h2>
-  <form method="post">
-    <label>标题</label>
-    <input name="title" value="{{ doc.title if doc else '' }}" required>
+TABLE_VIEW_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
+<div class="doc-header">
+  <div>
+    <h2>{{ doc.title }} <span class="kind-badge kind-table">表格</span></h2>
+    <div class="muted">
+      所属列表:
+      {% if folder %}
+        {{ folder.name }}
+        {% if folder.visibility == 'shared' %}
+          <span class="badge badge-shared">共享</span>
+        {% else %}
+          <span class="badge badge-private">私有</span>
+        {% endif %}
+      {% else %}未归档{% endif %}
+      · {{ table_rows }} 行 × {{ table_cols }} 列 · 更新于 {{ doc.updated_at }}
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="shareDoc({{ doc.id }})">🔗 分享</button>
+    <a class="btn btn-primary" href="{{ url_for('edit_doc', doc_id=doc.id) }}">✏️ 编辑表格</a>
+  </div>
+</div>
 
-    <label>所属列表</label>
-    <select name="folder_id">
+{{ html | safe }}
+""")
+
+HTML_VIEW_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
+<div class="doc-header">
+  <div>
+    <h2>{{ doc.title }} <span class="kind-badge kind-html">HTML</span></h2>
+    <div class="muted">
+      所属列表:
+      {% if folder %}
+        {{ folder.name }}
+        {% if folder.visibility == 'shared' %}
+          <span class="badge badge-shared">共享</span>
+        {% else %}
+          <span class="badge badge-private">私有</span>
+        {% endif %}
+      {% else %}未归档{% endif %}
+      · 更新于 {{ doc.updated_at }}
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="shareDoc({{ doc.id }})">🔗 分享</button>
+    <a class="btn" href="{{ url_for('raw_doc', doc_id=doc.id) }}" target="_blank">↗ 新窗口打开</a>
+    <a class="btn btn-primary" href="{{ url_for('edit_doc', doc_id=doc.id) }}">编辑源码</a>
+  </div>
+</div>
+
+<div class="html-shell">
+  <div class="html-bar">
+    <span>沙箱渲染：脚本可运行，但无法访问本站数据</span>
+    <span style="flex:1"></span>
+    <span>{{ html_bytes }} 字符</span>
+  </div>
+  <iframe class="html-frame" src="{{ url_for('raw_doc', doc_id=doc.id) }}"
+          sandbox="allow-scripts allow-popups allow-forms"></iframe>
+</div>
+""")
+
+EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
+<form method="post" id="edForm">
+<div class="ed-shell">
+  <div class="ed-head">
+    <input name="title" class="grow" value="{{ doc.title if doc else '' }}"
+           placeholder="文档标题" required>
+    <select name="folder_id" style="width:auto;min-width:176px">
       <option value="">（未归档）</option>
       {% for f in folders %}
         <option value="{{ f.id }}"
@@ -819,15 +1049,472 @@ EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
         </option>
       {% endfor %}
     </select>
+    <button class="btn btn-primary" type="submit">保存</button>
+    {% if doc %}<a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">查看</a>{% endif %}
+  </div>
 
-    <label>内容（支持 Markdown）</label>
-    <textarea name="content">{{ doc.content if doc else '' }}</textarea>
+  <div class="ed-toolbar">
+    <button type="button" class="tb" title="一级标题" onclick="mdLine('# ')">H1</button>
+    <button type="button" class="tb" title="二级标题" onclick="mdLine('## ')">H2</button>
+    <button type="button" class="tb" title="三级标题" onclick="mdLine('### ')">H3</button>
+    <span class="divider"></span>
+    <button type="button" class="tb" title="粗体" onclick="mdWrap('**','**')"><b>B</b></button>
+    <button type="button" class="tb" title="斜体" onclick="mdWrap('*','*')"><i>I</i></button>
+    <button type="button" class="tb" title="行内代码" onclick="mdWrap('`','`')">&lt;/&gt;</button>
+    <button type="button" class="tb" title="删除线" onclick="mdWrap('~~','~~')">S</button>
+    <span class="divider"></span>
+    <button type="button" class="tb" title="无序列表" onclick="mdLine('- ')">• 列表</button>
+    <button type="button" class="tb" title="有序列表" onclick="mdLine('1. ')">1. 列表</button>
+    <button type="button" class="tb" title="引用" onclick="mdLine('> ')">引用</button>
+    <span class="divider"></span>
+    <button type="button" class="tb" title="代码块" onclick="mdBlock('```\\n','\\n```')">代码块</button>
+    <button type="button" class="tb" title="插入表格" onclick="mdTable()">表格</button>
+    <button type="button" class="tb" title="分割线" onclick="mdLine('---\\n')">分割线</button>
+    <button type="button" class="tb" title="链接" onclick="mdLink()">链接</button>
+    <span class="spacer"></span>
+    <button type="button" class="tb" onclick="togglePreview()" title="显示/隐藏实时预览">👁 预览</button>
+  </div>
 
-    <div class="actions" style="margin-top:16px">
-      <button class="btn btn-primary" type="submit">保存</button>
-      {% if doc %}
-      <a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">预览</a>
-      {% endif %}
+  <div class="ed-body" id="edBody">
+    <div class="ed-pane">
+      <div class="pane-label">Markdown 源码</div>
+      <textarea name="content" id="edText" spellcheck="false">{{ doc.content if doc else '' }}</textarea>
+    </div>
+    <div class="ed-pane preview">
+      <div class="pane-label">实时预览</div>
+      <div class="ed-preview md-body" id="edPreview"></div>
+    </div>
+  </div>
+
+  <div class="ed-foot">
+    <span id="edStat">0 字</span>
+    <span class="ed-hint">⌘/Ctrl + S 保存 · Tab 缩进 · 预览为服务端渲染，所见即最终效果</span>
+  </div>
+</div>
+</form>
+
+<script>
+(function(){
+  var ta = document.getElementById('edText');
+  var body = document.getElementById('edBody');
+  var prev = document.getElementById('edPreview');
+  var stat = document.getElementById('edStat');
+  var timer = null, seq = 0;
+
+  function count(){
+    var t = ta.value || '';
+    var chars = t.replace(/\\s/g, '').length;
+    var lines = t ? t.split('\\n').length : 0;
+    stat.textContent = chars + ' 字 · ' + lines + ' 行';
+  }
+
+  function render(){
+    var n = ++seq;
+    fetch('/api/preview', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({content: ta.value})
+    }).then(function(r){ return r.json(); })
+      .then(function(d){
+        if (n !== seq) return;
+        prev.innerHTML = d.html || '';
+      }).catch(function(){});
+  }
+
+  function schedule(){
+    count();
+    clearTimeout(timer);
+    timer = setTimeout(render, 320);
+  }
+
+  function insert(text, caretBack){
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+    var pos = s + text.length - (caretBack || 0);
+    ta.selectionStart = ta.selectionEnd = pos;
+    ta.focus();
+    schedule();
+  }
+
+  window.mdWrap = function(before, after){
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    var sel = ta.value.slice(s, e) || '文字';
+    ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
+    ta.selectionStart = s + before.length;
+    ta.selectionEnd = s + before.length + sel.length;
+    ta.focus(); schedule();
+  };
+
+  window.mdLine = function(prefix){
+    var s = ta.selectionStart;
+    var lineStart = ta.value.lastIndexOf('\\n', s - 1) + 1;
+    ta.value = ta.value.slice(0, lineStart) + prefix + ta.value.slice(lineStart);
+    ta.selectionStart = ta.selectionEnd = s + prefix.length;
+    ta.focus(); schedule();
+  };
+
+  window.mdBlock = function(open, close){
+    insert(open + '\\n' + (ta.value.slice(ta.selectionStart, ta.selectionEnd) || '') + close, close.length + 1);
+  };
+
+  window.mdTable = function(){
+    insert('| 列1 | 列2 | 列3 |\\n|---|---|---|\\n|  |  |  |\\n|  |  |  |\\n', 0);
+  };
+
+  window.mdLink = function(){
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    var sel = ta.value.slice(s, e) || '链接文字';
+    insert('[' + sel + '](https://)', 1);
+  };
+
+  window.togglePreview = function(){
+    body.classList.toggle('preview-off');
+  };
+
+  ta.addEventListener('input', schedule);
+
+  ta.addEventListener('keydown', function(ev){
+    if (ev.key === 'Tab'){
+      ev.preventDefault();
+      insert('  ', 0);
+    }
+  });
+
+  document.addEventListener('keydown', function(ev){
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's'){
+      ev.preventDefault();
+      document.getElementById('edForm').submit();
+    }
+  });
+
+  document.getElementById('edForm').addEventListener('submit', function(ev){
+    // 防止输入法组合中误提交
+    if (ev.isComposing) ev.preventDefault();
+  });
+
+  count();
+  render();
+})();
+</script>
+""")
+
+TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
+<div class="ed-shell">
+  <div class="tbl-bar">
+    <input id="tblTitle" class="grow" value="{{ doc.title }}" placeholder="表格标题">
+    <select id="tblFolder" style="width:auto;min-width:170px">
+      <option value="">（未归档）</option>
+      {% for f in folders %}
+        <option value="{{ f.id }}" {% if doc.folder_id == f.id %}selected{% endif %}>
+          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+        </option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="button" onclick="addRow()">+ 行</button>
+    <button class="btn" type="button" onclick="addCol()">+ 列</button>
+    <button class="btn" type="button" id="hdrBtn" onclick="toggleHeader()">表头：开</button>
+    <button class="btn btn-primary" type="button" onclick="saveTable(true)">保存</button>
+    <a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">查看</a>
+  </div>
+
+  <div class="tbl-scroll">
+    <table class="tbl-grid" id="tblGrid"></table>
+  </div>
+
+  <div class="ed-foot">
+    <span id="tblStat"></span>
+    <span class="ed-hint">点单元格直接编辑 · Tab 右移 · Enter 下移 · ⌘/Ctrl + S 保存 · 改动会自动保存</span>
+  </div>
+</div>
+
+<script id="tblData" type="application/json">{{ table_data|tojson }}</script>
+<script>
+(function(){
+  var DATA = JSON.parse(document.getElementById('tblData').textContent);
+  var docId = {{ doc.id }};
+  var cols = DATA.cols || ['列 1'];
+  var rows = DATA.rows || [['']];
+  var header = DATA.header !== false;
+  var dirty = false, saving = false;
+  var timer = null;
+
+  var grid = document.getElementById('tblGrid');
+  var stat = document.getElementById('tblStat');
+  var hdrBtn = document.getElementById('hdrBtn');
+
+  function makeCell(text, cls){
+    var el = document.createElement('div');
+    el.className = 'cell' + (cls ? ' ' + cls : '');
+    el.contentEditable = 'true';
+    el.spellcheck = false;
+    el.textContent = text || '';
+    return el;
+  }
+
+  function draw(){
+    grid.innerHTML = '';
+    var thead = document.createElement('thead');
+    var hr = document.createElement('tr');
+    var corner = document.createElement('th');
+    corner.className = 'rownum';
+    corner.textContent = '#';
+    hr.appendChild(corner);
+    cols.forEach(function(c, ci){
+      var th = document.createElement('th');
+      var wrap = document.createElement('div');
+      wrap.className = 'colhead';
+      var cell = makeCell(c, 'colname');
+      cell.dataset.col = ci;
+      cell.addEventListener('input', function(){ cols[ci] = cell.textContent; markDirty(); });
+      wrap.appendChild(cell);
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = '删除该列';
+      x.onclick = function(){ delCol(ci); };
+      wrap.appendChild(x);
+      th.appendChild(wrap);
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    if (!header) thead.style.display = 'none';
+    grid.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    rows.forEach(function(r, ri){
+      var tr = document.createElement('tr');
+      var num = document.createElement('td');
+      num.className = 'rownum';
+      num.textContent = (ri + 1);
+      tr.appendChild(num);
+      for (var ci = 0; ci < cols.length; ci++){
+        var td = document.createElement('td');
+        var cell = makeCell(r[ci] || '');
+        cell.dataset.r = ri; cell.dataset.c = ci;
+        (function(rr, cc, el){
+          el.addEventListener('input', function(){ rows[rr][cc] = el.textContent; markDirty(); });
+          el.addEventListener('keydown', function(ev){ onCellKey(ev, el, rr, cc); });
+        })(ri, ci, cell);
+        td.appendChild(cell);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    });
+    grid.appendChild(tbody);
+    updateStat();
+  }
+
+  function onCellKey(ev, el, ri, ci){
+    if (ev.key === 'Tab'){
+      ev.preventDefault();
+      var next = el.parentNode.nextSibling;
+      if (next){
+        var c = next.querySelector('.cell');
+        if (c) c.focus();
+      } else if (ri + 1 < rows.length){
+        var nrow = grid.querySelectorAll('tbody tr')[ri + 1];
+        if (nrow){ var c2 = nrow.querySelector('.cell'); if (c2) c2.focus(); }
+      }
+    } else if (ev.key === 'Enter' && !ev.shiftKey){
+      ev.preventDefault();
+      var nrow = grid.querySelectorAll('tbody tr')[ri + 1];
+      if (nrow){
+        var c = nrow.querySelectorAll('.cell')[ci];
+        if (c) c.focus();
+      } else {
+        addRow();
+        var last = grid.querySelectorAll('tbody tr')[rows.length - 1];
+        if (last){ var c3 = last.querySelectorAll('.cell')[ci]; if (c3) c3.focus(); }
+      }
+    }
+  }
+
+  function markDirty(){
+    dirty = true;
+    updateStat();
+    clearTimeout(timer);
+    timer = setTimeout(function(){ saveTable(false); }, 1200);
+  }
+
+  function updateStat(){
+    stat.textContent = rows.length + ' 行 × ' + cols.length + ' 列' + (dirty ? ' · 未保存' : ' · 已保存');
+  }
+
+  window.addRow = function(){
+    rows.push(new Array(cols.length).fill(''));
+    draw(); dirty = true; markDirty();
+    var trs = grid.querySelectorAll('tbody tr');
+    var last = trs[trs.length - 1];
+    if (last){ var c = last.querySelector('.cell'); if (c) c.focus(); }
+  };
+
+  window.addCol = function(){
+    if (cols.length >= 26) return;
+    cols.push('列 ' + (cols.length + 1));
+    rows.forEach(function(r){ r.push(''); });
+    draw(); dirty = true; markDirty();
+  };
+
+  window.delCol = function(ci){
+    if (cols.length <= 1) return;
+    cols.splice(ci, 1);
+    rows.forEach(function(r){ r.splice(ci, 1); });
+    draw(); dirty = true; markDirty();
+  };
+
+  window.toggleHeader = function(){
+    header = !header;
+    hdrBtn.textContent = '表头：' + (header ? '开' : '关');
+    draw(); dirty = true; markDirty();
+  };
+
+  window.saveTable = function(explicit){
+    if (saving) return;
+    saving = true;
+    var payload = {
+      title: document.getElementById('tblTitle').value || '未命名表格',
+      folder_id: document.getElementById('tblFolder').value || '',
+      header: header, cols: cols, rows: rows
+    };
+    fetch('/api/table/' + docId + '/save', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); })
+      .then(function(d){
+        saving = false;
+        if (d.ok){ dirty = false; updateStat(); }
+        else if (explicit){ alert(d.error || '保存失败'); }
+      }).catch(function(){ saving = false; });
+  };
+
+  document.getElementById('tblTitle').addEventListener('input', markDirty);
+  document.getElementById('tblFolder').addEventListener('change', markDirty);
+
+  document.addEventListener('keydown', function(ev){
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's'){
+      ev.preventDefault();
+      saveTable(true);
+    }
+  });
+
+  hdrBtn.textContent = '表头：' + (header ? '开' : '关');
+  draw();
+})();
+</script>
+""")
+
+HTML_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
+<form method="post" id="edForm">
+<div class="ed-shell">
+  <div class="ed-head">
+    <input name="title" class="grow" value="{{ doc.title if doc else '' }}"
+           placeholder="页面标题" required>
+    <select name="folder_id" style="width:auto;min-width:176px">
+      <option value="">（未归档）</option>
+      {% for f in folders %}
+        <option value="{{ f.id }}"
+          {% if doc and doc.folder_id == f.id %}selected{% endif %}>
+          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+        </option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">保存</button>
+    {% if doc %}<a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">查看</a>{% endif %}
+  </div>
+
+  <div class="ed-body">
+    <div class="ed-pane">
+      <div class="pane-label">HTML 源码（可写完整文档，含 &lt;style&gt; / &lt;script&gt;）</div>
+      <textarea name="content" id="edText" spellcheck="false"
+                placeholder="&lt;!doctype html&gt;&#10;&lt;html&gt;&#10;  &lt;body&gt;&#10;    &lt;h1&gt;Hello&lt;/h1&gt;&#10;  &lt;/body&gt;&#10;&lt;/html&gt;">{{ doc.content if doc else '' }}</textarea>
+    </div>
+    <div class="ed-pane preview">
+      <div class="pane-label">渲染效果（沙箱隔离）</div>
+      <iframe class="html-frame" id="htmlPrev" sandbox="allow-scripts allow-popups allow-forms"></iframe>
+    </div>
+  </div>
+
+  <div class="ed-foot">
+    <span id="edStat">0 字符</span>
+    <span class="ed-hint">⌘/Ctrl + S 保存 · Tab 缩进 · 右侧为真实浏览器渲染结果</span>
+  </div>
+</div>
+</form>
+
+<script>
+(function(){
+  var ta = document.getElementById('edText');
+  var frame = document.getElementById('htmlPrev');
+  var stat = document.getElementById('edStat');
+  var timer = null;
+
+  function refresh(){
+    frame.srcdoc = ta.value || '<!doctype html><body style="font-family:-apple-system;padding:24px;color:#9ca3af">在左侧写入 HTML，这里显示渲染结果</body>';
+    stat.textContent = (ta.value || '').length + ' 字符';
+  }
+
+  ta.addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 420);
+  });
+
+  ta.addEventListener('keydown', function(ev){
+    if (ev.key === 'Tab'){
+      ev.preventDefault();
+      var s = ta.selectionStart, e = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(e);
+      ta.selectionStart = ta.selectionEnd = s + 2;
+    }
+  });
+
+  document.addEventListener('keydown', function(ev){
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 's'){
+      ev.preventDefault();
+      document.getElementById('edForm').submit();
+    }
+  });
+
+  refresh();
+})();
+</script>
+""")
+
+NEWDOC_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
+<div class="card" style="max-width:780px;margin:0 auto">
+  <h2 style="margin-top:0">新建</h2>
+  <form method="post">
+    <label>选择类型</label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:6px 0 4px">
+      <label style="border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:block">
+        <input type="radio" name="kind" value="doc" checked style="width:auto;margin:0 6px 0 0">
+        <strong>Markdown 文档</strong>
+        <div class="muted" style="margin-top:6px;line-height:1.6">写作主力：标题、列表、代码块、表格、自动目录、实时预览</div>
+      </label>
+      <label style="border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:block">
+        <input type="radio" name="kind" value="table" style="width:auto;margin:0 6px 0 0">
+        <strong>表格</strong>
+        <div class="muted" style="margin-top:6px;line-height:1.6">网格编辑器：点格直接改，增删行列，自动保存</div>
+      </label>
+      <label style="border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:block">
+        <input type="radio" name="kind" value="html" style="width:auto;margin:0 6px 0 0">
+        <strong>HTML 页面</strong>
+        <div class="muted" style="margin-top:6px;line-height:1.6">直接写完整 HTML，按真实网页渲染，可含样式与脚本</div>
+      </label>
+    </div>
+
+    <label>标题</label>
+    <input name="title" placeholder="未命名文档" autofocus>
+
+    <label>所属列表</label>
+    <select name="folder_id">
+      <option value="">（未归档）</option>
+      {% for f in folders %}
+        <option value="{{ f.id }}">
+          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+        </option>
+      {% endfor %}
+    </select>
+
+    <div class="actions" style="margin-top:18px">
+      <button class="btn btn-primary" type="submit">创建</button>
+      <a class="btn" href="{{ url_for('index') }}">取消</a>
     </div>
   </form>
 </div>
@@ -1243,26 +1930,35 @@ def new_doc():
 
     if request.method == "POST":
         title = request.form.get("title", "").strip() or "未命名文档"
+        kind = request.form.get("kind", "doc")
+        if kind not in ("doc", "table", "html"):
+            kind = "doc"
         content = request.form.get("content", "")
+        if kind == "table":
+            content = new_table_content()
         folder_id = request.form.get("folder_id") or None
 
         if folder_id and not can_view_folder(conn, user, folder_id):
             folder_id = None
 
         cur = conn.execute(
-            "INSERT INTO documents (title, content, folder_id, owner_id, updated_at) VALUES (?,?,?,?,?)",
-            (title, content, folder_id, user["id"], datetime.now().strftime("%Y-%m-%d %H:%M"))
+            "INSERT INTO documents (title, content, folder_id, owner_id, updated_at, kind)"
+            " VALUES (?,?,?,?,?,?)",
+            (title, content, folder_id, user["id"],
+             datetime.now().strftime("%Y-%m-%d %H:%M"), kind)
         )
         new_id = cur.lastrowid
         conn.commit()
         conn.close()
         flash("文档已创建", "success")
+        if kind == "table":
+            return redirect(url_for("edit_doc", doc_id=new_id))
         return redirect(url_for("view_doc", doc_id=new_id))
 
     conn.close()
     _, docs_by_folder = sidebar_context(user)
     return render_template_string(
-        EDIT_HTML, title="新建文档", user=user, doc=None, folders=folders,
+        NEWDOC_HTML, title="新建", user=user, folders=folders,
         docs_by_folder=docs_by_folder, active_doc_id=None, is_admin=is_admin
     )
 
@@ -1276,19 +1972,27 @@ def edit_doc(doc_id):
     if not doc:
         conn.close(); abort(404)
     folders = folders_for_select(conn, user)
+    kind = (doc["kind"] if "kind" in doc.keys() else "doc") or "doc"
 
     if request.method == "POST":
         title = request.form.get("title", "").strip() or "未命名文档"
-        content = request.form.get("content", "")
         folder_id = request.form.get("folder_id") or None
 
         if folder_id and not can_view_folder(conn, user, folder_id):
             folder_id = None
 
-        conn.execute(
-            "UPDATE documents SET title=?, content=?, folder_id=?, updated_at=? WHERE id=?",
-            (title, content, folder_id, datetime.now().strftime("%Y-%m-%d %H:%M"), doc_id)
-        )
+        if kind == "table":
+            # 表格正文由 /api/table/<id>/save 以 JSON 提交，这里只更新标题与归档位置
+            conn.execute(
+                "UPDATE documents SET title=?, folder_id=?, updated_at=? WHERE id=?",
+                (title, folder_id, datetime.now().strftime("%Y-%m-%d %H:%M"), doc_id)
+            )
+        else:
+            content = request.form.get("content", "")
+            conn.execute(
+                "UPDATE documents SET title=?, content=?, folder_id=?, updated_at=? WHERE id=?",
+                (title, content, folder_id, datetime.now().strftime("%Y-%m-%d %H:%M"), doc_id)
+            )
         conn.commit()
         conn.close()
         flash("文档已保存", "success")
@@ -1296,8 +2000,18 @@ def edit_doc(doc_id):
 
     conn.close()
     _, docs_by_folder = sidebar_context(user, active_doc_id=doc_id)
+
+    if kind == "table":
+        cols, rows, header = load_table(doc["content"])
+        return render_template_string(
+            TABLE_EDIT_HTML, title="编辑表格", user=user, doc=doc, folders=folders,
+            docs_by_folder=docs_by_folder, active_doc_id=doc_id, is_admin=is_admin,
+            table_data={"cols": cols, "rows": rows, "header": header}
+        )
+
+    template = HTML_EDIT_HTML if kind == "html" else EDIT_HTML
     return render_template_string(
-        EDIT_HTML, title="编辑文档", user=user, doc=doc, folders=folders,
+        template, title="编辑文档", user=user, doc=doc, folders=folders,
         docs_by_folder=docs_by_folder, active_doc_id=doc_id, is_admin=is_admin
     )
 
@@ -1316,10 +2030,123 @@ def view_doc(doc_id):
     conn.close()
 
     folders, docs_by_folder = sidebar_context(user, active_doc_id=doc_id)
+    kind = (doc["kind"] if "kind" in doc.keys() else "doc") or "doc"
+
+    if kind == "table":
+        cols, rows, header = load_table(doc["content"])
+        return render_template_string(
+            TABLE_VIEW_HTML, title=doc["title"], user=user, doc=doc, folder=folder,
+            html=render_table_html(doc["content"]),
+            table_rows=len(rows), table_cols=len(cols),
+            folders=folders, docs_by_folder=docs_by_folder, active_doc_id=doc_id,
+            is_admin=is_admin
+        )
+
+    if kind == "html":
+        return render_template_string(
+            HTML_VIEW_HTML, title=doc["title"], user=user, doc=doc, folder=folder,
+            html_bytes=len(doc["content"] or ""),
+            folders=folders, docs_by_folder=docs_by_folder, active_doc_id=doc_id,
+            is_admin=is_admin
+        )
+
     html = render_markdown(doc["content"])
     return render_template_string(
         VIEW_HTML, title=doc["title"], user=user, doc=doc, folder=folder, html=html,
         folders=folders, docs_by_folder=docs_by_folder, active_doc_id=doc_id, is_admin=is_admin
+    )
+
+
+@app.route("/doc/<int:doc_id>/raw")
+@login_required
+def raw_doc(doc_id):
+    """HTML 文档：原样输出，供 iframe / 新窗口按真实网页渲染。"""
+    user = current_user()
+    conn = get_db()
+    doc = get_accessible_doc(conn, user, doc_id)
+    conn.close()
+    if not doc:
+        abort(404)
+    kind = (doc["kind"] if "kind" in doc.keys() else "doc") or "doc"
+    if kind != "html":
+        abort(404)
+    resp = app.response_class(doc["content"] or "", mimetype="text/html")
+    # 沙箱化：即使写了脚本，也拿不到本站 cookie 与接口
+    resp.headers["Content-Security-Policy"] = "sandbox allow-scripts allow-popups allow-forms"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
+@app.route("/api/preview", methods=["POST"])
+@login_required
+def api_preview():
+    """Markdown 实时预览：返回渲染后的 HTML 片段。"""
+    data = request.get_json(silent=True) or {}
+    return app.response_class(
+        json.dumps({"html": render_markdown(data.get("content", ""))}, ensure_ascii=False),
+        mimetype="application/json"
+    )
+
+
+@app.route("/api/table/<int:doc_id>/save", methods=["POST"])
+@login_required
+def api_table_save(doc_id):
+    """表格网格编辑器保存接口。"""
+    user = current_user()
+    conn = get_db()
+    doc = get_accessible_doc(conn, user, doc_id)
+    if not doc:
+        conn.close()
+        return app.response_class(json.dumps({"ok": False, "error": "文档不存在"}),
+                                  mimetype="application/json"), 404
+    kind = (doc["kind"] if "kind" in doc.keys() else "doc") or "doc"
+    if kind != "table":
+        conn.close()
+        return app.response_class(json.dumps({"ok": False, "error": "不是表格文档"}),
+                                  mimetype="application/json"), 400
+    if not (is_admin(user) or doc["owner_id"] == user["id"]):
+        conn.close()
+        return app.response_class(json.dumps({"ok": False, "error": "无编辑权限"}),
+                                  mimetype="application/json"), 403
+
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or doc["title"] or "未命名表格").strip()[:200]
+    folder_id = data.get("folder_id") or None
+    if folder_id and not can_view_folder(conn, user, folder_id):
+        folder_id = None
+
+    cols = [str(c) for c in (data.get("cols") or [])][:MAX_TABLE_COLS]
+    rows_in = data.get("rows") or []
+    if not cols:
+        conn.close()
+        return app.response_class(json.dumps({"ok": False, "error": "至少需要一列"}),
+                                  mimetype="application/json"), 400
+    width = len(cols)
+    rows = []
+    for r in rows_in[:MAX_TABLE_ROWS]:
+        if not isinstance(r, (list, tuple)):
+            continue
+        cells = [str(c) for c in r]
+        rows.append((cells + [""] * width)[:width])
+    if not rows:
+        rows = [[""] * width]
+
+    content = json.dumps({
+        "header": bool(data.get("header", True)),
+        "cols": cols,
+        "rows": rows,
+    }, ensure_ascii=False)
+
+    conn.execute(
+        "UPDATE documents SET title=?, content=?, folder_id=?, updated_at=? WHERE id=?",
+        (title, content, folder_id, datetime.now().strftime("%Y-%m-%d %H:%M"), doc_id)
+    )
+    conn.commit()
+    conn.close()
+    return app.response_class(
+        json.dumps({"ok": True, "saved_at": datetime.now().strftime("%H:%M:%S")},
+                   ensure_ascii=False),
+        mimetype="application/json"
     )
 
 
@@ -1466,8 +2293,17 @@ def share_view(doc_id):
     conn.close()
     if not doc:
         abort(404)
-    html = render_markdown(doc["content"])
-    return render_template_string(SHARE_HTML, doc=doc, html=html)
+    kind = (doc["kind"] if "kind" in doc.keys() else "doc") or "doc"
+    if kind == "html":
+        # HTML 文档直接按网页输出，保证分享出去的也是完整效果
+        resp = app.response_class(doc["content"] or "", mimetype="text/html")
+        resp.headers["Content-Security-Policy"] = "sandbox allow-scripts allow-popups allow-forms"
+        return resp
+    if kind == "table":
+        html = render_table_html(doc["content"])
+    else:
+        html = render_markdown(doc["content"])
+    return render_template_string(SHARE_HTML, doc=doc, html=html, kind=kind)
 
 
 # ----------------------------
