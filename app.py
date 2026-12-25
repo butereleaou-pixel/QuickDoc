@@ -34,6 +34,260 @@ app.secret_key = os.environ.get("QUICKDOC_SECRET_KEY") or secrets.token_hex(32)
 
 ADMIN_USERNAME = "admin"
 
+
+# ----------------------------
+# 国际化（i18n）：中文为默认语言，English 可选
+# 每个 key 对应 (中文, English)
+# ----------------------------
+DEFAULT_LANG = "zh"
+SUPPORTED_LANGS = ("zh", "en")
+
+TRANSLATIONS = {
+    # ---- 通用 ----
+    "common.cancel": ("取消", "Cancel"),
+    "common.save": ("保存", "Save"),
+    "common.view": ("查看", "View"),
+    "common.edit": ("编辑", "Edit"),
+    "common.delete": ("删除", "Delete"),
+    "common.create": ("创建", "Create"),
+    "common.confirm": ("确定", "OK"),
+    "common.untitled_doc": ("未命名文档", "Untitled document"),
+    "common.untitled_table": ("未命名表格", "Untitled table"),
+    "common.admin": ("管理员", "Admin"),
+    "common.user": ("普通用户", "User"),
+
+    # ---- 顶栏 ----
+    "app.tagline": ("在线文档", "Online docs"),
+    "nav.current_user": ("当前用户", "Signed in as"),
+    "nav.new_doc": ("新建文档", "New document"),
+    "nav.admin": ("管理", "Admin"),
+    "nav.logout": ("退出", "Sign out"),
+    "lang.zh": ("中文", "ZH"),
+    "lang.en": ("EN", "EN"),
+
+    # ---- 侧栏 ----
+    "sidebar.lists": ("List 列表", "Lists"),
+    "sidebar.count_unit": ("个", "items"),
+    "sidebar.count_unit_one": ("个", "item"),
+    "sidebar.new_folder_placeholder": ("新建列表名称", "New list name"),
+    "sidebar.more_actions": ("更多操作", "More actions"),
+    "sidebar.no_docs": ("暂无文档", "No documents"),
+    "sidebar.no_folders": ("还没有任何列表", "No lists yet"),
+    "sidebar.delete_doc_confirm": ("确认删除该文档？", "Delete this document?"),
+    "sidebar.delete_doc_short": ("删", "Del"),
+    "folder.private": ("私有", "Private"),
+    "folder.shared": ("共享", "Shared"),
+    "folder.unfiled": ("未归档", "Unfiled"),
+    "folder.private_opt": ("🔒 私有（仅自己可见）", "🔒 Private (only me)"),
+    "folder.shared_opt": ("🌐 共享（所有人可见）", "🌐 Shared (everyone)"),
+    "folder_opt.private": ("（私有）", " (private)"),
+    "folder_opt.shared": ("（共享）", " (shared)"),
+    "folder_opt.unfiled": ("（未归档）", "(unfiled)"),
+    "folder_opt.delete_confirm": ("确认删除该列表？列表下的文档会变为未归档，不会被删除。",
+                                  "Delete this list? Its documents become unfiled, not deleted."),
+    "menu.set_private": ("🔒 设为私有", "🔒 Set private"),
+    "menu.set_shared": ("🌐 设为共享", "🌐 Set shared"),
+    "menu.edit_folder": ("✏️ 编辑列表", "✏️ Edit list"),
+    "menu.delete_folder": ("🗑 删除列表", "🗑 Delete list"),
+    "kind.table_badge": ("表", "Table"),
+    "kind.table": ("表格", "Table"),
+
+    # ---- 分享弹窗 / 复制 ----
+    "share.title": ("🔗 分享链接", "🔗 Share link"),
+    "share.hint": ("点击「确定」复制链接到剪切板：", "Click \"OK\" to copy the link to the clipboard:"),
+    "share.copied_alert": ("已复制分享链接到剪切板：", "Share link copied to clipboard:"),
+    "copy.button": ("复制", "Copy"),
+    "copy.done": ("已复制", "Copied"),
+    "copy.full": ("📋 复制全文", "📋 Copy all"),
+    "copy.full_done": ("已复制全文", "Copied"),
+
+    # ---- 目录 ----
+    "toc.title": ("目录", "Contents"),
+
+    # ---- 文档阅读页 ----
+    "doc.folder": ("所属列表", "List"),
+    "doc.updated_at": ("更新于", "Updated"),
+    "doc.share": ("🔗 分享", "🔗 Share"),
+    "doc.edit_table": ("✏️ 编辑表格", "✏️ Edit table"),
+    "html.open_new": ("↗ 新窗口打开", "↗ Open in new window"),
+    "html.edit_source": ("编辑源码", "Edit source"),
+    "html.sandbox_note": ("沙箱渲染：脚本可运行，但无法访问本站数据",
+                          "Sandboxed: scripts run but cannot access this site's data"),
+    "html.chars": ("%s 字符", "%s chars"),
+    "html.chars_js": ("{chars} 字符", "{chars} chars"),
+
+    # ---- Markdown 编辑器 ----
+    "md.title_placeholder": ("文档标题", "Document title"),
+    "md.h1": ("一级标题", "Heading 1"),
+    "md.h2": ("二级标题", "Heading 2"),
+    "md.h3": ("三级标题", "Heading 3"),
+    "md.bold": ("粗体", "Bold"),
+    "md.italic": ("斜体", "Italic"),
+    "md.inline_code": ("行内代码", "Inline code"),
+    "md.strike": ("删除线", "Strikethrough"),
+    "md.ul": ("无序列表", "Bullet list"),
+    "md.ol": ("有序列表", "Numbered list"),
+    "md.quote": ("引用", "Quote"),
+    "md.codeblock": ("代码块", "Code block"),
+    "md.table": ("插入表格", "Insert table"),
+    "md.hr": ("分割线", "Divider"),
+    "md.link": ("链接", "Link"),
+    "md.preview": ("显示/隐藏实时预览", "Show/hide live preview"),
+    "md.ul_label": ("• 列表", "• List"),
+    "md.ol_label": ("1. 列表", "1. List"),
+    "md.preview_label": ("👁 预览", "👁 Preview"),
+    "md.source_pane": ("Markdown 源码", "Markdown source"),
+    "md.preview_pane": ("实时预览", "Live preview"),
+    "md.stat": ("{chars} 字 · {lines} 行", "{chars} chars · {lines} lines"),
+    "md.hint": ("⌘/Ctrl + S 保存 · Tab 缩进 · 预览为服务端渲染，所见即最终效果",
+                "⌘/Ctrl + S saves · Tab indents · preview is server-rendered, exactly what you get"),
+    "md.sel_text": ("文字", "text"),
+    "md.sel_link": ("链接文字", "link text"),
+    "md.table_snippet": ("| 列1 | 列2 | 列3 |\n|---|---|---|\n|  |  |  |\n|  |  |  |\n",
+                         "| Col1 | Col2 | Col3 |\n|---|---|---|\n|  |  |  |\n|  |  |  |\n"),
+
+    # ---- 表格编辑器 ----
+    "table.title_placeholder": ("表格标题", "Table title"),
+    "table.add_row": ("+ 行", "+ Row"),
+    "table.add_col": ("+ 列", "+ Col"),
+    "table.header_on": ("表头：开", "Header: on"),
+    "table.header_off": ("表头：关", "Header: off"),
+    "table.dimensions": ("%s 行 × %s 列", "%s rows × %s cols"),
+    "table.dims_js": ("{rows} 行 × {cols} 列", "{rows} rows × {cols} cols"),
+    "table.dirty": (" · 未保存", " · unsaved"),
+    "table.saved": (" · 已保存", " · saved"),
+    "table.del_col": ("删除该列", "Delete this column"),
+    "table.new_col_prefix": ("列 ", "Column "),
+    "table.default_col1": ("列 1", "Column 1"),
+    "table.save_failed": ("保存失败", "Save failed"),
+    "table.hint": ("点单元格直接编辑 · Tab 右移 · Enter 下移 · ⌘/Ctrl + S 保存 · 改动会自动保存",
+                   "Click a cell to edit · Tab moves right · Enter moves down · ⌘/Ctrl + S saves · changes autosave"),
+
+    # ---- HTML 编辑器 ----
+    "html.title_placeholder": ("页面标题", "Page title"),
+    "html.source_pane": ("HTML 源码（可写完整文档，含 <style> / <script>）",
+                         "HTML source (a full document is fine, incl. <style> / <script>)"),
+    "html.preview_pane": ("渲染效果（沙箱隔离）", "Rendered output (sandboxed)"),
+    "html.hint": ("⌘/Ctrl + S 保存 · Tab 缩进 · 右侧为真实浏览器渲染结果",
+                  "⌘/Ctrl + S saves · Tab indents · the right side shows the real browser rendering"),
+    "html.empty_preview": ("在左侧写入 HTML，这里显示渲染结果",
+                           "Write HTML on the left; the result shows here"),
+    "html.placeholder": ("<!doctype html>\n<html>\n  <body>\n    <h1>Hello</h1>\n  </body>\n</html>",
+                         "<!doctype html>\n<html>\n  <body>\n    <h1>Hello</h1>\n  </body>\n</html>"),
+
+    # ---- 新建文档页 ----
+    "newdoc.heading": ("新建", "New"),
+    "newdoc.choose_kind": ("选择类型", "Choose a type"),
+    "newdoc.kind_doc": ("Markdown 文档", "Markdown document"),
+    "newdoc.kind_doc_desc": ("写作主力：标题、列表、代码块、表格、自动目录、实时预览",
+                             "Main writing mode: headings, lists, code blocks, tables, auto TOC, live preview"),
+    "newdoc.kind_table": ("表格", "Table"),
+    "newdoc.kind_table_desc": ("网格编辑器：点格直接改，增删行列，自动保存",
+                               "Grid editor: click a cell to edit, add/remove rows and columns, autosave"),
+    "newdoc.kind_html": ("HTML 页面", "HTML page"),
+    "newdoc.kind_html_desc": ("直接写完整 HTML，按真实网页渲染，可含样式与脚本",
+                              "Write full HTML and render it as a real page, styles and scripts included"),
+    "newdoc.title_label": ("标题", "Title"),
+    "newdoc.folder_label": ("所属列表", "List"),
+
+    # ---- 移动文档 ----
+    "move.heading": ("移动文档", "Move document"),
+    "move.doc_label": ("文档：", "Document:"),
+    "move.target_label": ("移动到列表", "Move to list"),
+    "move.confirm": ("确认移动", "Move"),
+
+    # ---- 编辑列表 ----
+    "folder_edit.heading": ("编辑列表", "Edit list"),
+    "folder_edit.name_label": ("列表名称", "List name"),
+    "folder_edit.visibility_label": ("可见性", "Visibility"),
+
+    # ---- 用户管理 ----
+    "admin.heading": ("⚙ 用户管理", "⚙ User management"),
+    "admin.desc": ("仅管理员可见。这里可以创建普通账号、重置密码、删除账号。",
+                   "Admins only. Create regular accounts, reset passwords, delete accounts."),
+    "admin.new_user": ("新建用户", "New user"),
+    "admin.username": ("用户名", "Username"),
+    "admin.password": ("密码", "Password"),
+    "admin.create": ("+ 创建", "+ Create"),
+    "admin.user_list": ("用户列表", "Users"),
+    "admin.id": ("ID", "ID"),
+    "admin.role": ("角色", "Role"),
+    "admin.created_at": ("创建时间", "Created"),
+    "admin.actions": ("操作", "Actions"),
+    "admin.role_user": ("普通", "User"),
+    "admin.new_password": ("新密码", "New password"),
+    "admin.reset": ("重置", "Reset"),
+    "admin.delete_confirm": ("确认删除用户 %s？", "Delete user %s?"),
+
+    # ---- 登录页 ----
+    "login.subtitle": ("在线文档管理器", "Online document manager"),
+    "login.username": ("用户名", "Username"),
+    "login.password": ("密码", "Password"),
+    "login.submit": ("登录", "Sign in"),
+    "login.initial_admin": ("初始管理员: admin / admin123456", "Default admin: admin / admin123456"),
+
+    # ---- 页面标题 ----
+    "title.login": ("登录", "Sign in"),
+    "title.home": ("首页", "Home"),
+    "title.new": ("新建", "New"),
+    "title.edit_doc": ("编辑文档", "Edit document"),
+    "title.edit_table": ("编辑表格", "Edit table"),
+    "title.edit_folder": ("编辑列表", "Edit list"),
+    "title.move": ("移动文档", "Move document"),
+    "title.admin": ("用户管理", "User management"),
+
+    # ---- 首页空状态 ----
+    "index.empty_heading": ("还没有文档", "No documents yet"),
+    "index.empty_hint": ("点击右上角「+ 新建文档」开始。",
+                         "Click \"+ New document\" in the top right to get started."),
+
+    # ---- flash 提示 ----
+    "flash.login_ok": ("登录成功", "Signed in"),
+    "flash.login_fail": ("用户名或密码错误", "Wrong username or password"),
+    "flash.folder_name_required": ("列表名称不能为空", "List name cannot be empty"),
+    "flash.folder_created": ("列表创建成功（%s）", "List created (%s)"),
+    "flash.folder_updated": ("列表已更新", "List updated"),
+    "flash.folder_toggled": ("列表「%s」已切换为 %s", "List \"%s\" switched to %s"),
+    "flash.folder_deleted": ("列表已删除，原列表下的文档已移到未归档",
+                             "List deleted; its documents moved to unfiled"),
+    "flash.doc_created": ("文档已创建", "Document created"),
+    "flash.doc_saved": ("文档已保存", "Document saved"),
+    "flash.doc_deleted": ("文档已删除", "Document deleted"),
+    "flash.doc_moved": ("文档已移动", "Document moved"),
+    "flash.username_pwd_required": ("用户名和密码不能为空", "Username and password cannot be empty"),
+    "flash.username_exists": ("用户名已存在", "Username already exists"),
+    "flash.user_created": ("用户 %s 创建成功", "User %s created"),
+    "flash.new_pwd_required": ("新密码不能为空", "New password cannot be empty"),
+    "flash.pwd_reset": ("已重置用户 %s 的密码", "Password reset for user %s"),
+    "flash.cannot_delete_admin": ("不能删除管理员账号", "The admin account cannot be deleted"),
+    "flash.user_deleted": ("用户 %s 已删除", "User %s deleted"),
+
+    # ---- 接口错误 ----
+    "api.doc_not_found": ("文档不存在", "Document not found"),
+    "api.not_table": ("不是表格文档", "Not a table document"),
+    "api.no_permission": ("无编辑权限", "No edit permission"),
+    "api.need_one_col": ("至少需要一列", "At least one column is required"),
+}
+
+
+def current_lang():
+    """当前语言代码，只可能是 zh / en，默认 zh。"""
+    lang = session.get("lang", DEFAULT_LANG)
+    return lang if lang in SUPPORTED_LANGS else DEFAULT_LANG
+
+
+def t(key):
+    """按当前语言取译文；key 不存在时原样返回 key，不抛异常。"""
+    pair = TRANSLATIONS.get(key)
+    if not pair:
+        return key
+    return pair[1] if current_lang() == "en" else pair[0]
+
+
+app.jinja_env.globals["t"] = t
+app.jinja_env.globals["current_lang"] = current_lang
+
+
 SAMPLE_TITLE = "欢迎使用 quick-doc"
 SAMPLE_CONTENT = """# 欢迎使用 quick-doc
 
@@ -284,7 +538,7 @@ def _esc(value):
 def new_table_content(rows=DEFAULT_TABLE_ROWS, cols=DEFAULT_TABLE_COLS):
     return json.dumps({
         "header": True,
-        "cols": ["列 %d" % (i + 1) for i in range(cols)],
+        "cols": ["%s%d" % (t("table.new_col_prefix"), i + 1) for i in range(cols)],
         "rows": [["" for _ in range(cols)] for _ in range(rows)],
     }, ensure_ascii=False)
 
@@ -299,7 +553,7 @@ def load_table(content):
         rows_in = data.get("rows") or []
         header = bool(data.get("header", True))
         if not cols:
-            return ["列 1"], [[""]], header
+            return [t("table.default_col1")], [[""]], header
         width = len(cols)
         rows = []
         for r in rows_in[:MAX_TABLE_ROWS]:
@@ -312,7 +566,7 @@ def load_table(content):
             rows = [[""] * width]
         return cols, rows, header
     except Exception:
-        return ["列 1"], [[""]], True
+        return [t("table.default_col1")], [[""]], True
 
 
 def render_table_html(content):
@@ -339,7 +593,7 @@ def render_table_html(content):
 # ----------------------------
 BASE_HTML = """
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'zh-CN' if current_lang() == 'zh' else 'en' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -440,7 +694,7 @@ BASE_HTML = """
   .md-body table{border-collapse:collapse;width:100%}
   .md-body th,.md-body td{border:1px solid var(--line);padding:8px 10px;text-align:left}
 
-  /* v7 目录 */
+  /* v7 table of contents */
   .doc-toc{
     background:#fff;border:1px solid var(--line);border-radius:var(--radius);
     padding:14px 18px;margin-bottom:16px;
@@ -479,7 +733,7 @@ BASE_HTML = """
     background:rgba(16,185,129,.35);border-color:rgba(16,185,129,.7);color:#fff;
   }
 
-  /* ===== v8：编辑器（Markdown / HTML） ===== */
+  /* ===== v8: editors (Markdown / HTML) ===== */
   .ed-shell{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
   .ed-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;
            align-items:center;flex-wrap:wrap;background:#fbfcfe}
@@ -509,7 +763,7 @@ BASE_HTML = """
   .ed-hint{font-size:12px;color:var(--muted)}
   .ed-body.preview-off .ed-pane.preview{display:none}
 
-  /* ===== v8：表格网格编辑器 ===== */
+  /* ===== v8: table grid editor ===== */
   .tbl-bar{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;
            gap:8px;align-items:center;flex-wrap:wrap;background:#fbfcfe}
   .tbl-bar .grow{flex:1;min-width:180px}
@@ -533,7 +787,7 @@ BASE_HTML = """
   table.tbl-grid .colhead .x:hover{background:#fee2e2;color:var(--danger)}
   table.tbl-grid tbody tr:hover .rownum{background:#eef2ff;color:var(--primary)}
 
-  /* ===== v8：表格只读视图 ===== */
+  /* ===== v8: read-only table view ===== */
   .tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:4px}
   table.doc-table{border-collapse:collapse;width:100%;font-size:14px}
   table.doc-table th,table.doc-table td{border:1px solid var(--line);padding:10px 12px;text-align:left;
@@ -543,13 +797,13 @@ BASE_HTML = """
   table.doc-table tbody tr:nth-child(even){background:#fbfcfe}
   table.doc-table tbody tr:hover{background:#f4f7ff}
 
-  /* ===== v8：HTML 文档渲染（iframe 隔离，保证是真实网页效果） ===== */
+  /* ===== v8: HTML document rendering (iframe isolated, real web page) ===== */
   .html-shell{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
   .html-bar{padding:8px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;
             align-items:center;background:#fbfcfe;font-size:12px;color:var(--muted)}
   .html-frame{width:100%;height:calc(100vh - 210px);min-height:420px;border:0;display:block;background:#fff}
 
-  /* ===== v8：正文排版优化 ===== */
+  /* ===== v8: typography tweaks ===== */
   .md-body{font-size:15.5px;line-height:1.85;color:#1f2937;max-width:100%}
   .md-body > *{max-width:880px}
   .md-body > .tbl-wrap,.md-body > pre,.md-body > table{max-width:100%}
@@ -585,16 +839,18 @@ BASE_HTML = """
 <body>
 {% if user %}
 <div class="topbar">
-  <div class="brand">⚡ quick-doc <small>在线文档</small></div>
+  <div class="brand">⚡ quick-doc <small>{{ t('app.tagline') }}</small></div>
   <div class="actions">
-    <span class="muted">当前用户: {{ user.username }}
-      {% if is_admin(user) %}<span class="badge badge-admin">管理员</span>{% else %}<span class="badge badge-user">普通用户</span>{% endif %}
+    <span class="muted">{{ t('nav.current_user') }}: {{ user.username }}
+      {% if is_admin(user) %}<span class="badge badge-admin">{{ t('common.admin') }}</span>{% else %}<span class="badge badge-user">{{ t('common.user') }}</span>{% endif %}
     </span>
-    <a class="btn btn-sm btn-primary" href="{{ url_for('new_doc') }}">+ 新建文档</a>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('new_doc') }}">+ {{ t('nav.new_doc') }}</a>
     {% if is_admin(user) %}
-    <a class="btn btn-sm" href="{{ url_for('admin_home') }}">⚙ 管理</a>
+    <a class="btn btn-sm" href="{{ url_for('admin_home') }}">⚙ {{ t('nav.admin') }}</a>
     {% endif %}
-    <a class="btn btn-sm" href="{{ url_for('logout') }}">退出</a>
+    <a class="btn btn-sm {% if current_lang() == 'zh' %}btn-primary{% endif %}" href="{{ url_for('set_lang', code='zh') }}">{{ t('lang.zh') }}</a>
+    <a class="btn btn-sm {% if current_lang() == 'en' %}btn-primary{% endif %}" href="{{ url_for('set_lang', code='en') }}">{{ t('lang.en') }}</a>
+    <a class="btn btn-sm" href="{{ url_for('logout') }}">{{ t('nav.logout') }}</a>
   </div>
 </div>
 {% endif %}
@@ -603,16 +859,16 @@ BASE_HTML = """
 <div class="layout">
   <aside class="sidebar">
     <div class="sidebar-title">
-      <span>List 列表</span>
-      <span class="muted">{{ folders|length }} 个</span>
+      <span>{{ t('sidebar.lists') }}</span>
+      <span class="muted">{{ folders|length }} {{ t('sidebar.count_unit_one') if folders|length == 1 else t('sidebar.count_unit') }}</span>
     </div>
 
     <form method="post" action="{{ url_for('new_folder') }}" style="margin-bottom:10px">
-      <input name="name" placeholder="新建列表名称" required>
+      <input name="name" placeholder="{{ t('sidebar.new_folder_placeholder') }}" required>
       <div class="actions" style="margin-top:6px">
         <select name="visibility" style="flex:1">
-          <option value="private">🔒 私有（仅自己可见）</option>
-          <option value="shared">🌐 共享（所有人可见）</option>
+          <option value="private">{{ t('folder.private_opt') }}</option>
+          <option value="shared">{{ t('folder.shared_opt') }}</option>
         </select>
         <button class="btn btn-sm btn-primary" type="submit">+</button>
       </div>
@@ -627,9 +883,9 @@ BASE_HTML = """
               <span class="caret">▼</span>
               📁 <span class="txt">{{ f.name }}</span>
               {% if f.visibility == 'shared' %}
-                <span class="badge badge-shared">共享</span>
+                <span class="badge badge-shared">{{ t('folder.shared') }}</span>
               {% else %}
-                <span class="badge badge-private">私有</span>
+                <span class="badge badge-private">{{ t('folder.private') }}</span>
               {% endif %}
             </span>
             <span class="folder-actions">
@@ -637,7 +893,7 @@ BASE_HTML = """
               {% if is_admin(user) or f.owner_id == user.id %}
               <button type="button" class="btn btn-sm more-btn"
                       onclick="event.stopPropagation(); openMoreMenu(this, {{ f.id }}, '{{ f.visibility }}')"
-                      title="更多操作">⋯</button>
+                      title="{{ t('sidebar.more_actions') }}">⋯</button>
               {% endif %}
             </span>
           </div>
@@ -646,44 +902,44 @@ BASE_HTML = """
               <ul class="doc-list">
               {% for d in docs %}
                 <li class="{% if active_doc_id == d.id %}active{% endif %}">
-                  <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}{% if d.kind == 'table' %}<span class="kind-badge kind-table">表</span>{% elif d.kind == 'html' %}<span class="kind-badge kind-html">HTML</span>{% endif %}</a>
+                  <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}{% if d.kind == 'table' %}<span class="kind-badge kind-table">{{ t('kind.table_badge') }}</span>{% elif d.kind == 'html' %}<span class="kind-badge kind-html">HTML</span>{% endif %}</a>
                   <span class="doc-actions">
-                    <a class="btn btn-sm" href="{{ url_for('edit_doc', doc_id=d.id) }}">编辑</a>
+                    <a class="btn btn-sm" href="{{ url_for('edit_doc', doc_id=d.id) }}">{{ t('common.edit') }}</a>
                     <form method="post" action="{{ url_for('delete_doc', doc_id=d.id) }}"
-                          onsubmit="return confirm('确认删除该文档？')" style="display:inline">
-                      <button class="btn btn-sm btn-danger" type="submit">删</button>
+                          onsubmit="return confirm({{ t('sidebar.delete_doc_confirm')|tojson|forceescape }})" style="display:inline">
+                      <button class="btn btn-sm btn-danger" type="submit">{{ t('sidebar.delete_doc_short') }}</button>
                     </form>
                   </span>
                 </li>
               {% endfor %}
               </ul>
             {% else %}
-              <div class="empty">暂无文档</div>
+              <div class="empty">{{ t('sidebar.no_docs') }}</div>
             {% endif %}
           </div>
         </div>
       {% endfor %}
     {% else %}
-      <div class="empty">还没有任何列表</div>
+      <div class="empty">{{ t('sidebar.no_folders') }}</div>
     {% endif %}
 
     {% set unfiled = docs_by_folder.get(None, []) %}
     {% if unfiled %}
       <div class="folder-block collapsed">
         <div class="folder-head" onclick="toggleFolder(this)">
-          <span class="folder-name"><span class="caret">▼</span>📄 未归档</span>
+          <span class="folder-name"><span class="caret">▼</span>📄 {{ t('folder.unfiled') }}</span>
           <span class="muted">{{ unfiled|length }}</span>
         </div>
         <div class="folder-body">
           <ul class="doc-list">
           {% for d in unfiled %}
             <li class="{% if active_doc_id == d.id %}active{% endif %}">
-              <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}{% if d.kind == 'table' %}<span class="kind-badge kind-table">表</span>{% elif d.kind == 'html' %}<span class="kind-badge kind-html">HTML</span>{% endif %}</a>
+              <a href="{{ url_for('view_doc', doc_id=d.id) }}">{{ d.title }}{% if d.kind == 'table' %}<span class="kind-badge kind-table">{{ t('kind.table_badge') }}</span>{% elif d.kind == 'html' %}<span class="kind-badge kind-html">HTML</span>{% endif %}</a>
               <span class="doc-actions">
-                <a class="btn btn-sm" href="{{ url_for('edit_doc', doc_id=d.id) }}">编辑</a>
+                <a class="btn btn-sm" href="{{ url_for('edit_doc', doc_id=d.id) }}">{{ t('common.edit') }}</a>
                 <form method="post" action="{{ url_for('delete_doc', doc_id=d.id) }}"
-                      onsubmit="return confirm('确认删除该文档？')" style="display:inline">
-                  <button class="btn btn-sm btn-danger" type="submit">删</button>
+                      onsubmit="return confirm({{ t('sidebar.delete_doc_confirm')|tojson|forceescape }})" style="display:inline">
+                  <button class="btn btn-sm btn-danger" type="submit">{{ t('sidebar.delete_doc_short') }}</button>
                 </form>
               </span>
             </li>
@@ -720,15 +976,30 @@ BASE_HTML = """
 
 <div id="shareModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:12px;padding:24px;max-width:480px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.15)">
-    <h3 style="margin:0 0 12px">🔗 分享链接</h3>
-    <p class="muted" style="margin:0 0 8px">点击「确定」复制链接到剪切板：</p>
+    <h3 style="margin:0 0 12px">{{ t('share.title') }}</h3>
+    <p class="muted" style="margin:0 0 8px">{{ t('share.hint') }}</p>
     <input id="shareUrlInput" readonly style="margin-bottom:16px;font-size:13px;color:var(--primary)">
     <div class="actions" style="justify-content:flex-end">
-      <button class="btn" onclick="closeShareModal()">取消</button>
-      <button class="btn btn-primary" onclick="copyShareUrl()">确定</button>
+      <button class="btn" onclick="closeShareModal()">{{ t('common.cancel') }}</button>
+      <button class="btn btn-primary" onclick="copyShareUrl()">{{ t('common.confirm') }}</button>
     </div>
   </div>
 </div>
+
+<script>
+var I18N = {
+  menuSetPrivate: {{ t('menu.set_private')|tojson }},
+  menuSetShared: {{ t('menu.set_shared')|tojson }},
+  menuEditFolder: {{ t('menu.edit_folder')|tojson }},
+  menuDeleteFolder: {{ t('menu.delete_folder')|tojson }},
+  folderDeleteConfirm: {{ t('folder_opt.delete_confirm')|tojson }},
+  shareCopied: {{ t('share.copied_alert')|tojson }},
+  copyButton: {{ t('copy.button')|tojson }},
+  copyDone: {{ t('copy.done')|tojson }},
+  copyFullDone: {{ t('copy.full_done')|tojson }},
+  tocTitle: {{ t('toc.title')|tojson }}
+};
+</script>
 
 <script>
 function toggleFolder(el){
@@ -751,17 +1022,17 @@ function openMoreMenu(btn, folderId, visibility){
   var menu = document.createElement('div');
   menu.className = 'more-menu';
 
-  var toggleLabel = (visibility === 'shared') ? '🔒 设为私有' : '🌐 设为共享';
+  var toggleLabel = (visibility === 'shared') ? I18N.menuSetPrivate : I18N.menuSetShared;
 
   menu.innerHTML =
     '<form method="post" action="/folder/' + folderId + '/toggle" style="margin:0">' +
       '<button type="submit">' + toggleLabel + '</button>' +
     '</form>' +
     '<div class="sep"></div>' +
-    '<button type="button" data-act="edit">✏️ 编辑列表</button>' +
+    '<button type="button" data-act="edit">' + I18N.menuEditFolder + '</button>' +
     '<div class="sep"></div>' +
     '<form method="post" action="/folder/' + folderId + '/delete" style="margin:0">' +
-      '<button type="submit" class="danger" data-act="delete">🗑 删除列表</button>' +
+      '<button type="submit" class="danger" data-act="delete">' + I18N.menuDeleteFolder + '</button>' +
     '</form>';
 
   document.body.appendChild(menu);
@@ -778,7 +1049,7 @@ function openMoreMenu(btn, folderId, visibility){
       location.href = '/folder/' + folderId + '/edit';
     }
     if (act === 'delete'){
-      if (!confirm('确认删除该列表？列表下的文档会变为未归档，不会被删除。')){
+      if (!confirm(I18N.folderDeleteConfirm)){
         e.preventDefault();
         return false;
       }
@@ -843,7 +1114,7 @@ function fallbackCopy(text){
 }
 function showCopyOk(url){
   closeShareModal();
-  alert('已复制分享链接到剪切板：\\n' + url);
+  alert(I18N.shareCopied + '\\n' + url);
 }
 document.getElementById('shareModal').addEventListener('click', function(e){
   if (e.target === this) closeShareModal();
@@ -853,7 +1124,7 @@ function copyText(text, btn, okLabel){
   var done = function(){
     if (!btn) return;
     var old = btn.textContent;
-    btn.textContent = okLabel || '已复制';
+    btn.textContent = okLabel || I18N.copyDone;
     btn.classList.add('copied');
     setTimeout(function(){
       btn.textContent = old;
@@ -876,12 +1147,12 @@ function attachCodeCopyButtons(root){
     var btn = document.createElement('button');
     btn.className = 'code-copy-btn';
     btn.type = 'button';
-    btn.textContent = '复制';
+    btn.textContent = I18N.copyButton;
     btn.addEventListener('click', function(e){
       e.preventDefault();
       var code = pre.querySelector('code');
       var text = code ? code.innerText : pre.innerText;
-      copyText(text, btn, '已复制');
+      copyText(text, btn, I18N.copyDone);
     });
     pre.appendChild(btn);
   });
@@ -893,10 +1164,10 @@ document.addEventListener('DOMContentLoaded', function(){
 function copyFullDoc(btn){
   var el = document.getElementById('doc-raw');
   if (!el){ return; }
-  copyText(el.value || el.textContent || '', btn, '已复制全文');
+  copyText(el.value || el.textContent || '', btn, I18N.copyFullDone);
 }
 
-/* v7：自动生成目录 */
+/* v7: build table of contents automatically */
 function buildDocToc(){
   var content = document.getElementById('doc-content');
   var toc = document.getElementById('doc-toc');
@@ -905,7 +1176,7 @@ function buildDocToc(){
   var heads = content.querySelectorAll('h2, h3');
   if (heads.length < 2) { toc.style.display = 'none'; return; }
 
-  var html = '<div class="toc-title">目录</div><ul>';
+  var html = '<div class="toc-title">' + I18N.tocTitle + '</div><ul>';
   heads.forEach(function(h){
     if (!h.id) {
       h.id = 'h-' + Math.random().toString(36).slice(2, 8);
@@ -926,17 +1197,21 @@ document.addEventListener('DOMContentLoaded', buildDocToc);
 LOGIN_HTML = BASE_HTML.replace("{% block login_body %}{% endblock %}", """
 <div class="login-wrap card">
   <h1>⚡ quick-doc</h1>
-  <p class="muted" style="text-align:center;margin-top:-6px">在线文档管理器</p>
+  <p class="muted" style="text-align:center;margin-top:-6px">{{ t('login.subtitle') }}</p>
   <form method="post">
-    <label>用户名</label>
+    <label>{{ t('login.username') }}</label>
     <input name="username" autofocus required>
-    <label>密码</label>
+    <label>{{ t('login.password') }}</label>
     <input name="password" type="password" required>
     <div style="margin-top:16px">
-      <button class="btn btn-primary" style="width:100%" type="submit">登录</button>
+      <button class="btn btn-primary" style="width:100%" type="submit">{{ t('login.submit') }}</button>
     </div>
   </form>
-  <p class="muted" style="margin-top:12px;text-align:center">初始管理员: admin / admin123456</p>
+  <p class="muted" style="margin-top:12px;text-align:center">{{ t('login.initial_admin') }}</p>
+  <div class="actions" style="justify-content:center;margin-top:10px">
+    <a class="btn btn-sm {% if current_lang() == 'zh' %}btn-primary{% endif %}" href="{{ url_for('set_lang', code='zh') }}">{{ t('lang.zh') }}</a>
+    <a class="btn btn-sm {% if current_lang() == 'en' %}btn-primary{% endif %}" href="{{ url_for('set_lang', code='en') }}">{{ t('lang.en') }}</a>
+  </div>
 </div>
 """)
 
@@ -945,22 +1220,22 @@ VIEW_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
   <div>
     <h2>{{ doc.title }}</h2>
     <div class="muted">
-      所属列表:
+      {{ t('doc.folder') }}:
       {% if folder %}
         {{ folder.name }}
         {% if folder.visibility == 'shared' %}
-          <span class="badge badge-shared">共享</span>
+          <span class="badge badge-shared">{{ t('folder.shared') }}</span>
         {% else %}
-          <span class="badge badge-private">私有</span>
+          <span class="badge badge-private">{{ t('folder.private') }}</span>
         {% endif %}
-      {% else %}未归档{% endif %}
-      · 更新于 {{ doc.updated_at }}
+      {% else %}{{ t('folder.unfiled') }}{% endif %}
+      · {{ t('doc.updated_at') }} {{ doc.updated_at }}
     </div>
   </div>
   <div class="actions">
-    <button class="btn" onclick="copyFullDoc(this)">📋 复制全文</button>
-    <button class="btn btn-primary" onclick="shareDoc({{ doc.id }})">🔗 分享</button>
-    <a class="btn" href="{{ url_for('edit_doc', doc_id=doc.id) }}">编辑</a>
+    <button class="btn" onclick="copyFullDoc(this)">{{ t('copy.full') }}</button>
+    <button class="btn btn-primary" onclick="shareDoc({{ doc.id }})">{{ t('doc.share') }}</button>
+    <a class="btn" href="{{ url_for('edit_doc', doc_id=doc.id) }}">{{ t('common.edit') }}</a>
   </div>
 </div>
 
@@ -976,23 +1251,23 @@ VIEW_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 TABLE_VIEW_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="doc-header">
   <div>
-    <h2>{{ doc.title }} <span class="kind-badge kind-table">表格</span></h2>
+    <h2>{{ doc.title }} <span class="kind-badge kind-table">{{ t('kind.table') }}</span></h2>
     <div class="muted">
-      所属列表:
+      {{ t('doc.folder') }}:
       {% if folder %}
         {{ folder.name }}
         {% if folder.visibility == 'shared' %}
-          <span class="badge badge-shared">共享</span>
+          <span class="badge badge-shared">{{ t('folder.shared') }}</span>
         {% else %}
-          <span class="badge badge-private">私有</span>
+          <span class="badge badge-private">{{ t('folder.private') }}</span>
         {% endif %}
-      {% else %}未归档{% endif %}
-      · {{ table_rows }} 行 × {{ table_cols }} 列 · 更新于 {{ doc.updated_at }}
+      {% else %}{{ t('folder.unfiled') }}{% endif %}
+      · {{ t('table.dimensions') % (table_rows, table_cols) }} · {{ t('doc.updated_at') }} {{ doc.updated_at }}
     </div>
   </div>
   <div class="actions">
-    <button class="btn" onclick="shareDoc({{ doc.id }})">🔗 分享</button>
-    <a class="btn btn-primary" href="{{ url_for('edit_doc', doc_id=doc.id) }}">✏️ 编辑表格</a>
+    <button class="btn" onclick="shareDoc({{ doc.id }})">{{ t('doc.share') }}</button>
+    <a class="btn btn-primary" href="{{ url_for('edit_doc', doc_id=doc.id) }}">{{ t('doc.edit_table') }}</a>
   </div>
 </div>
 
@@ -1004,30 +1279,30 @@ HTML_VIEW_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
   <div>
     <h2>{{ doc.title }} <span class="kind-badge kind-html">HTML</span></h2>
     <div class="muted">
-      所属列表:
+      {{ t('doc.folder') }}:
       {% if folder %}
         {{ folder.name }}
         {% if folder.visibility == 'shared' %}
-          <span class="badge badge-shared">共享</span>
+          <span class="badge badge-shared">{{ t('folder.shared') }}</span>
         {% else %}
-          <span class="badge badge-private">私有</span>
+          <span class="badge badge-private">{{ t('folder.private') }}</span>
         {% endif %}
-      {% else %}未归档{% endif %}
-      · 更新于 {{ doc.updated_at }}
+      {% else %}{{ t('folder.unfiled') }}{% endif %}
+      · {{ t('doc.updated_at') }} {{ doc.updated_at }}
     </div>
   </div>
   <div class="actions">
-    <button class="btn" onclick="shareDoc({{ doc.id }})">🔗 分享</button>
-    <a class="btn" href="{{ url_for('raw_doc', doc_id=doc.id) }}" target="_blank">↗ 新窗口打开</a>
-    <a class="btn btn-primary" href="{{ url_for('edit_doc', doc_id=doc.id) }}">编辑源码</a>
+    <button class="btn" onclick="shareDoc({{ doc.id }})">{{ t('doc.share') }}</button>
+    <a class="btn" href="{{ url_for('raw_doc', doc_id=doc.id) }}" target="_blank">{{ t('html.open_new') }}</a>
+    <a class="btn btn-primary" href="{{ url_for('edit_doc', doc_id=doc.id) }}">{{ t('html.edit_source') }}</a>
   </div>
 </div>
 
 <div class="html-shell">
   <div class="html-bar">
-    <span>沙箱渲染：脚本可运行，但无法访问本站数据</span>
+    <span>{{ t('html.sandbox_note') }}</span>
     <span style="flex:1"></span>
-    <span>{{ html_bytes }} 字符</span>
+    <span>{{ t('html.chars') % html_bytes }}</span>
   </div>
   <iframe class="html-frame" src="{{ url_for('raw_doc', doc_id=doc.id) }}"
           sandbox="allow-scripts allow-popups allow-forms"></iframe>
@@ -1039,59 +1314,68 @@ EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="ed-shell">
   <div class="ed-head">
     <input name="title" class="grow" value="{{ doc.title if doc else '' }}"
-           placeholder="文档标题" required>
+           placeholder="{{ t('md.title_placeholder') }}" required>
     <select name="folder_id" style="width:auto;min-width:176px">
-      <option value="">（未归档）</option>
+      <option value="">{{ t('folder_opt.unfiled') }}</option>
       {% for f in folders %}
         <option value="{{ f.id }}"
           {% if doc and doc.folder_id == f.id %}selected{% endif %}>
-          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+          {{ f.name }} {% if f.visibility == 'shared' %}{{ t('folder_opt.shared') }}{% else %}{{ t('folder_opt.private') }}{% endif %}
         </option>
       {% endfor %}
     </select>
-    <button class="btn btn-primary" type="submit">保存</button>
-    {% if doc %}<a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">查看</a>{% endif %}
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+    {% if doc %}<a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">{{ t('common.view') }}</a>{% endif %}
   </div>
 
   <div class="ed-toolbar">
-    <button type="button" class="tb" title="一级标题" onclick="mdLine('# ')">H1</button>
-    <button type="button" class="tb" title="二级标题" onclick="mdLine('## ')">H2</button>
-    <button type="button" class="tb" title="三级标题" onclick="mdLine('### ')">H3</button>
+    <button type="button" class="tb" title="{{ t('md.h1') }}" onclick="mdLine('# ')">H1</button>
+    <button type="button" class="tb" title="{{ t('md.h2') }}" onclick="mdLine('## ')">H2</button>
+    <button type="button" class="tb" title="{{ t('md.h3') }}" onclick="mdLine('### ')">H3</button>
     <span class="divider"></span>
-    <button type="button" class="tb" title="粗体" onclick="mdWrap('**','**')"><b>B</b></button>
-    <button type="button" class="tb" title="斜体" onclick="mdWrap('*','*')"><i>I</i></button>
-    <button type="button" class="tb" title="行内代码" onclick="mdWrap('`','`')">&lt;/&gt;</button>
-    <button type="button" class="tb" title="删除线" onclick="mdWrap('~~','~~')">S</button>
+    <button type="button" class="tb" title="{{ t('md.bold') }}" onclick="mdWrap('**','**')"><b>B</b></button>
+    <button type="button" class="tb" title="{{ t('md.italic') }}" onclick="mdWrap('*','*')"><i>I</i></button>
+    <button type="button" class="tb" title="{{ t('md.inline_code') }}" onclick="mdWrap('`','`')">&lt;/&gt;</button>
+    <button type="button" class="tb" title="{{ t('md.strike') }}" onclick="mdWrap('~~','~~')">S</button>
     <span class="divider"></span>
-    <button type="button" class="tb" title="无序列表" onclick="mdLine('- ')">• 列表</button>
-    <button type="button" class="tb" title="有序列表" onclick="mdLine('1. ')">1. 列表</button>
-    <button type="button" class="tb" title="引用" onclick="mdLine('> ')">引用</button>
+    <button type="button" class="tb" title="{{ t('md.ul') }}" onclick="mdLine('- ')">{{ t('md.ul_label') }}</button>
+    <button type="button" class="tb" title="{{ t('md.ol') }}" onclick="mdLine('1. ')">{{ t('md.ol_label') }}</button>
+    <button type="button" class="tb" title="{{ t('md.quote') }}" onclick="mdLine('> ')">{{ t('md.quote') }}</button>
     <span class="divider"></span>
-    <button type="button" class="tb" title="代码块" onclick="mdBlock('```\\n','\\n```')">代码块</button>
-    <button type="button" class="tb" title="插入表格" onclick="mdTable()">表格</button>
-    <button type="button" class="tb" title="分割线" onclick="mdLine('---\\n')">分割线</button>
-    <button type="button" class="tb" title="链接" onclick="mdLink()">链接</button>
+    <button type="button" class="tb" title="{{ t('md.codeblock') }}" onclick="mdBlock('```\\n','\\n```')">{{ t('md.codeblock') }}</button>
+    <button type="button" class="tb" title="{{ t('md.table') }}" onclick="mdTable()">{{ t('kind.table') }}</button>
+    <button type="button" class="tb" title="{{ t('md.hr') }}" onclick="mdLine('---\\n')">{{ t('md.hr') }}</button>
+    <button type="button" class="tb" title="{{ t('md.link') }}" onclick="mdLink()">{{ t('md.link') }}</button>
     <span class="spacer"></span>
-    <button type="button" class="tb" onclick="togglePreview()" title="显示/隐藏实时预览">👁 预览</button>
+    <button type="button" class="tb" onclick="togglePreview()" title="{{ t('md.preview') }}">{{ t('md.preview_label') }}</button>
   </div>
 
   <div class="ed-body" id="edBody">
     <div class="ed-pane">
-      <div class="pane-label">Markdown 源码</div>
+      <div class="pane-label">{{ t('md.source_pane') }}</div>
       <textarea name="content" id="edText" spellcheck="false">{{ doc.content if doc else '' }}</textarea>
     </div>
     <div class="ed-pane preview">
-      <div class="pane-label">实时预览</div>
+      <div class="pane-label">{{ t('md.preview_pane') }}</div>
       <div class="ed-preview md-body" id="edPreview"></div>
     </div>
   </div>
 
   <div class="ed-foot">
-    <span id="edStat">0 字</span>
-    <span class="ed-hint">⌘/Ctrl + S 保存 · Tab 缩进 · 预览为服务端渲染，所见即最终效果</span>
+    <span id="edStat"></span>
+    <span class="ed-hint">{{ t('md.hint') }}</span>
   </div>
 </div>
 </form>
+
+<script>
+var MD_I18N = {
+  stat: {{ t('md.stat')|tojson }},
+  selText: {{ t('md.sel_text')|tojson }},
+  selLink: {{ t('md.sel_link')|tojson }},
+  tableSnippet: {{ t('md.table_snippet')|tojson }}
+};
+</script>
 
 <script>
 (function(){
@@ -1105,7 +1389,7 @@ EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
     var t = ta.value || '';
     var chars = t.replace(/\\s/g, '').length;
     var lines = t ? t.split('\\n').length : 0;
-    stat.textContent = chars + ' 字 · ' + lines + ' 行';
+    stat.textContent = MD_I18N.stat.replace('{chars}', chars).replace('{lines}', lines);
   }
 
   function render(){
@@ -1137,7 +1421,7 @@ EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
   window.mdWrap = function(before, after){
     var s = ta.selectionStart, e = ta.selectionEnd;
-    var sel = ta.value.slice(s, e) || '文字';
+    var sel = ta.value.slice(s, e) || MD_I18N.selText;
     ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
     ta.selectionStart = s + before.length;
     ta.selectionEnd = s + before.length + sel.length;
@@ -1157,12 +1441,12 @@ EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
   };
 
   window.mdTable = function(){
-    insert('| 列1 | 列2 | 列3 |\\n|---|---|---|\\n|  |  |  |\\n|  |  |  |\\n', 0);
+    insert(MD_I18N.tableSnippet, 0);
   };
 
   window.mdLink = function(){
     var s = ta.selectionStart, e = ta.selectionEnd;
-    var sel = ta.value.slice(s, e) || '链接文字';
+    var sel = ta.value.slice(s, e) || MD_I18N.selLink;
     insert('[' + sel + '](https://)', 1);
   };
 
@@ -1187,7 +1471,7 @@ EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
   });
 
   document.getElementById('edForm').addEventListener('submit', function(ev){
-    // 防止输入法组合中误提交
+    // avoid submitting while the IME is composing
     if (ev.isComposing) ev.preventDefault();
   });
 
@@ -1200,20 +1484,20 @@ EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="ed-shell">
   <div class="tbl-bar">
-    <input id="tblTitle" class="grow" value="{{ doc.title }}" placeholder="表格标题">
+    <input id="tblTitle" class="grow" value="{{ doc.title }}" placeholder="{{ t('table.title_placeholder') }}">
     <select id="tblFolder" style="width:auto;min-width:170px">
-      <option value="">（未归档）</option>
+      <option value="">{{ t('folder_opt.unfiled') }}</option>
       {% for f in folders %}
         <option value="{{ f.id }}" {% if doc.folder_id == f.id %}selected{% endif %}>
-          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+          {{ f.name }} {% if f.visibility == 'shared' %}{{ t('folder_opt.shared') }}{% else %}{{ t('folder_opt.private') }}{% endif %}
         </option>
       {% endfor %}
     </select>
-    <button class="btn" type="button" onclick="addRow()">+ 行</button>
-    <button class="btn" type="button" onclick="addCol()">+ 列</button>
-    <button class="btn" type="button" id="hdrBtn" onclick="toggleHeader()">表头：开</button>
-    <button class="btn btn-primary" type="button" onclick="saveTable(true)">保存</button>
-    <a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">查看</a>
+    <button class="btn" type="button" onclick="addRow()">{{ t('table.add_row') }}</button>
+    <button class="btn" type="button" onclick="addCol()">{{ t('table.add_col') }}</button>
+    <button class="btn" type="button" id="hdrBtn" onclick="toggleHeader()">{{ t('table.header_on') }}</button>
+    <button class="btn btn-primary" type="button" onclick="saveTable(true)">{{ t('common.save') }}</button>
+    <a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">{{ t('common.view') }}</a>
   </div>
 
   <div class="tbl-scroll">
@@ -1222,16 +1506,30 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
   <div class="ed-foot">
     <span id="tblStat"></span>
-    <span class="ed-hint">点单元格直接编辑 · Tab 右移 · Enter 下移 · ⌘/Ctrl + S 保存 · 改动会自动保存</span>
+    <span class="ed-hint">{{ t('table.hint') }}</span>
   </div>
 </div>
 
 <script id="tblData" type="application/json">{{ table_data|tojson }}</script>
 <script>
+var TBL_I18N = {
+  headerOn: {{ t('table.header_on')|tojson }},
+  headerOff: {{ t('table.header_off')|tojson }},
+  stat: {{ t('table.dims_js')|tojson }},
+  dirty: {{ t('table.dirty')|tojson }},
+  saved: {{ t('table.saved')|tojson }},
+  delCol: {{ t('table.del_col')|tojson }},
+  newColPrefix: {{ t('table.new_col_prefix')|tojson }},
+  defaultCol: {{ t('table.default_col1')|tojson }},
+  untitled: {{ t('common.untitled_table')|tojson }},
+  saveFailed: {{ t('table.save_failed')|tojson }}
+};
+</script>
+<script>
 (function(){
   var DATA = JSON.parse(document.getElementById('tblData').textContent);
   var docId = {{ doc.id }};
-  var cols = DATA.cols || ['列 1'];
+  var cols = DATA.cols || [TBL_I18N.defaultCol];
   var rows = DATA.rows || [['']];
   var header = DATA.header !== false;
   var dirty = false, saving = false;
@@ -1267,7 +1565,7 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
       cell.addEventListener('input', function(){ cols[ci] = cell.textContent; markDirty(); });
       wrap.appendChild(cell);
       var x = document.createElement('button');
-      x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = '删除该列';
+      x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = TBL_I18N.delCol;
       x.onclick = function(){ delCol(ci); };
       wrap.appendChild(x);
       th.appendChild(wrap);
@@ -1334,7 +1632,8 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
   }
 
   function updateStat(){
-    stat.textContent = rows.length + ' 行 × ' + cols.length + ' 列' + (dirty ? ' · 未保存' : ' · 已保存');
+    stat.textContent = TBL_I18N.stat.replace('{rows}', rows.length).replace('{cols}', cols.length)
+      + (dirty ? TBL_I18N.dirty : TBL_I18N.saved);
   }
 
   window.addRow = function(){
@@ -1347,7 +1646,7 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
   window.addCol = function(){
     if (cols.length >= 26) return;
-    cols.push('列 ' + (cols.length + 1));
+    cols.push(TBL_I18N.newColPrefix + (cols.length + 1));
     rows.forEach(function(r){ r.push(''); });
     draw(); dirty = true; markDirty();
   };
@@ -1361,7 +1660,7 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
   window.toggleHeader = function(){
     header = !header;
-    hdrBtn.textContent = '表头：' + (header ? '开' : '关');
+    hdrBtn.textContent = header ? TBL_I18N.headerOn : TBL_I18N.headerOff;
     draw(); dirty = true; markDirty();
   };
 
@@ -1369,7 +1668,7 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
     if (saving) return;
     saving = true;
     var payload = {
-      title: document.getElementById('tblTitle').value || '未命名表格',
+      title: document.getElementById('tblTitle').value || TBL_I18N.untitled,
       folder_id: document.getElementById('tblFolder').value || '',
       header: header, cols: cols, rows: rows
     };
@@ -1380,7 +1679,7 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
       .then(function(d){
         saving = false;
         if (d.ok){ dirty = false; updateStat(); }
-        else if (explicit){ alert(d.error || '保存失败'); }
+        else if (explicit){ alert(d.error || TBL_I18N.saveFailed); }
       }).catch(function(){ saving = false; });
   };
 
@@ -1394,7 +1693,7 @@ TABLE_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
     }
   });
 
-  hdrBtn.textContent = '表头：' + (header ? '开' : '关');
+  hdrBtn.textContent = header ? TBL_I18N.headerOn : TBL_I18N.headerOff;
   draw();
 })();
 </script>
@@ -1405,38 +1704,45 @@ HTML_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="ed-shell">
   <div class="ed-head">
     <input name="title" class="grow" value="{{ doc.title if doc else '' }}"
-           placeholder="页面标题" required>
+           placeholder="{{ t('html.title_placeholder') }}" required>
     <select name="folder_id" style="width:auto;min-width:176px">
-      <option value="">（未归档）</option>
+      <option value="">{{ t('folder_opt.unfiled') }}</option>
       {% for f in folders %}
         <option value="{{ f.id }}"
           {% if doc and doc.folder_id == f.id %}selected{% endif %}>
-          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+          {{ f.name }} {% if f.visibility == 'shared' %}{{ t('folder_opt.shared') }}{% else %}{{ t('folder_opt.private') }}{% endif %}
         </option>
       {% endfor %}
     </select>
-    <button class="btn btn-primary" type="submit">保存</button>
-    {% if doc %}<a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">查看</a>{% endif %}
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+    {% if doc %}<a class="btn" href="{{ url_for('view_doc', doc_id=doc.id) }}">{{ t('common.view') }}</a>{% endif %}
   </div>
 
   <div class="ed-body">
     <div class="ed-pane">
-      <div class="pane-label">HTML 源码（可写完整文档，含 &lt;style&gt; / &lt;script&gt;）</div>
+      <div class="pane-label">{{ t('html.source_pane') }}</div>
       <textarea name="content" id="edText" spellcheck="false"
-                placeholder="&lt;!doctype html&gt;&#10;&lt;html&gt;&#10;  &lt;body&gt;&#10;    &lt;h1&gt;Hello&lt;/h1&gt;&#10;  &lt;/body&gt;&#10;&lt;/html&gt;">{{ doc.content if doc else '' }}</textarea>
+                placeholder="{{ t('html.placeholder') }}">{{ doc.content if doc else '' }}</textarea>
     </div>
     <div class="ed-pane preview">
-      <div class="pane-label">渲染效果（沙箱隔离）</div>
+      <div class="pane-label">{{ t('html.preview_pane') }}</div>
       <iframe class="html-frame" id="htmlPrev" sandbox="allow-scripts allow-popups allow-forms"></iframe>
     </div>
   </div>
 
   <div class="ed-foot">
-    <span id="edStat">0 字符</span>
-    <span class="ed-hint">⌘/Ctrl + S 保存 · Tab 缩进 · 右侧为真实浏览器渲染结果</span>
+    <span id="edStat"></span>
+    <span class="ed-hint">{{ t('html.hint') }}</span>
   </div>
 </div>
 </form>
+
+<script>
+var HTML_I18N = {
+  chars: {{ t('html.chars_js')|tojson }},
+  emptyPreview: {{ t('html.empty_preview')|tojson }}
+};
+</script>
 
 <script>
 (function(){
@@ -1446,8 +1752,9 @@ HTML_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
   var timer = null;
 
   function refresh(){
-    frame.srcdoc = ta.value || '<!doctype html><body style="font-family:-apple-system;padding:24px;color:#9ca3af">在左侧写入 HTML，这里显示渲染结果</body>';
-    stat.textContent = (ta.value || '').length + ' 字符';
+    frame.srcdoc = ta.value || '<!doctype html><body style="font-family:-apple-system;padding:24px;color:#9ca3af">'
+      + HTML_I18N.emptyPreview + '</body>';
+    stat.textContent = HTML_I18N.chars.replace('{chars}', (ta.value || '').length);
   }
 
   ta.addEventListener('input', function(){
@@ -1478,43 +1785,43 @@ HTML_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
 NEWDOC_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="card" style="max-width:780px;margin:0 auto">
-  <h2 style="margin-top:0">新建</h2>
+  <h2 style="margin-top:0">{{ t('newdoc.heading') }}</h2>
   <form method="post">
-    <label>选择类型</label>
+    <label>{{ t('newdoc.choose_kind') }}</label>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:6px 0 4px">
       <label style="border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:block">
         <input type="radio" name="kind" value="doc" checked style="width:auto;margin:0 6px 0 0">
-        <strong>Markdown 文档</strong>
-        <div class="muted" style="margin-top:6px;line-height:1.6">写作主力：标题、列表、代码块、表格、自动目录、实时预览</div>
+        <strong>{{ t('newdoc.kind_doc') }}</strong>
+        <div class="muted" style="margin-top:6px;line-height:1.6">{{ t('newdoc.kind_doc_desc') }}</div>
       </label>
       <label style="border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:block">
         <input type="radio" name="kind" value="table" style="width:auto;margin:0 6px 0 0">
-        <strong>表格</strong>
-        <div class="muted" style="margin-top:6px;line-height:1.6">网格编辑器：点格直接改，增删行列，自动保存</div>
+        <strong>{{ t('newdoc.kind_table') }}</strong>
+        <div class="muted" style="margin-top:6px;line-height:1.6">{{ t('newdoc.kind_table_desc') }}</div>
       </label>
       <label style="border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;display:block">
         <input type="radio" name="kind" value="html" style="width:auto;margin:0 6px 0 0">
-        <strong>HTML 页面</strong>
-        <div class="muted" style="margin-top:6px;line-height:1.6">直接写完整 HTML，按真实网页渲染，可含样式与脚本</div>
+        <strong>{{ t('newdoc.kind_html') }}</strong>
+        <div class="muted" style="margin-top:6px;line-height:1.6">{{ t('newdoc.kind_html_desc') }}</div>
       </label>
     </div>
 
-    <label>标题</label>
-    <input name="title" placeholder="未命名文档" autofocus>
+    <label>{{ t('newdoc.title_label') }}</label>
+    <input name="title" placeholder="{{ t('common.untitled_doc') }}" autofocus>
 
-    <label>所属列表</label>
+    <label>{{ t('newdoc.folder_label') }}</label>
     <select name="folder_id">
-      <option value="">（未归档）</option>
+      <option value="">{{ t('folder_opt.unfiled') }}</option>
       {% for f in folders %}
         <option value="{{ f.id }}">
-          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+          {{ f.name }} {% if f.visibility == 'shared' %}{{ t('folder_opt.shared') }}{% else %}{{ t('folder_opt.private') }}{% endif %}
         </option>
       {% endfor %}
     </select>
 
     <div class="actions" style="margin-top:18px">
-      <button class="btn btn-primary" type="submit">创建</button>
-      <a class="btn" href="{{ url_for('index') }}">取消</a>
+      <button class="btn btn-primary" type="submit">{{ t('common.create') }}</button>
+      <a class="btn" href="{{ url_for('index') }}">{{ t('common.cancel') }}</a>
     </div>
   </form>
 </div>
@@ -1522,21 +1829,21 @@ NEWDOC_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
 MOVE_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="card" style="max-width:520px">
-  <h2 style="margin-top:0">移动文档</h2>
-  <p>文档：<strong>{{ doc.title }}</strong></p>
+  <h2 style="margin-top:0">{{ t('move.heading') }}</h2>
+  <p>{{ t('move.doc_label') }}<strong>{{ doc.title }}</strong></p>
   <form method="post">
-    <label>移动到列表</label>
+    <label>{{ t('move.target_label') }}</label>
     <select name="folder_id">
-      <option value="">（未归档）</option>
+      <option value="">{{ t('folder_opt.unfiled') }}</option>
       {% for f in folders %}
         <option value="{{ f.id }}" {% if doc.folder_id == f.id %}selected{% endif %}>
-          {{ f.name }} {% if f.visibility == 'shared' %}（共享）{% else %}（私有）{% endif %}
+          {{ f.name }} {% if f.visibility == 'shared' %}{{ t('folder_opt.shared') }}{% else %}{{ t('folder_opt.private') }}{% endif %}
         </option>
       {% endfor %}
     </select>
     <div class="actions" style="margin-top:16px">
-      <button class="btn btn-primary" type="submit">确认移动</button>
-      <a class="btn" href="{{ url_for('index') }}">取消</a>
+      <button class="btn btn-primary" type="submit">{{ t('move.confirm') }}</button>
+      <a class="btn" href="{{ url_for('index') }}">{{ t('common.cancel') }}</a>
     </div>
   </form>
 </div>
@@ -1544,20 +1851,20 @@ MOVE_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
 FOLDER_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="card" style="max-width:520px">
-  <h2 style="margin-top:0">编辑列表</h2>
+  <h2 style="margin-top:0">{{ t('folder_edit.heading') }}</h2>
   <form method="post">
-    <label>列表名称</label>
+    <label>{{ t('folder_edit.name_label') }}</label>
     <input name="name" value="{{ folder.name }}" required>
 
-    <label>可见性</label>
+    <label>{{ t('folder_edit.visibility_label') }}</label>
     <select name="visibility">
-      <option value="private" {% if folder.visibility == 'private' %}selected{% endif %}>🔒 私有（仅自己可见）</option>
-      <option value="shared"  {% if folder.visibility == 'shared'  %}selected{% endif %}>🌐 共享（所有人可见）</option>
+      <option value="private" {% if folder.visibility == 'private' %}selected{% endif %}>{{ t('folder.private_opt') }}</option>
+      <option value="shared"  {% if folder.visibility == 'shared'  %}selected{% endif %}>{{ t('folder.shared_opt') }}</option>
     </select>
 
     <div class="actions" style="margin-top:16px">
-      <button class="btn btn-primary" type="submit">保存</button>
-      <a class="btn" href="{{ url_for('index') }}">取消</a>
+      <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+      <a class="btn" href="{{ url_for('index') }}">{{ t('common.cancel') }}</a>
     </div>
   </form>
 </div>
@@ -1565,25 +1872,25 @@ FOLDER_EDIT_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
 ADMIN_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 <div class="card">
-  <h2 style="margin-top:0">⚙ 用户管理</h2>
-  <p class="muted">仅管理员可见。这里可以创建普通账号、重置密码、删除账号。</p>
+  <h2 style="margin-top:0">{{ t('admin.heading') }}</h2>
+  <p class="muted">{{ t('admin.desc') }}</p>
 
-  <h3>新建用户</h3>
+  <h3>{{ t('admin.new_user') }}</h3>
   <form method="post" action="{{ url_for('admin_create_user') }}" class="actions" style="gap:10px">
-    <input name="username" placeholder="用户名" required style="flex:1">
-    <input name="password" placeholder="密码" required style="flex:1">
-    <button class="btn btn-primary" type="submit">+ 创建</button>
+    <input name="username" placeholder="{{ t('admin.username') }}" required style="flex:1">
+    <input name="password" placeholder="{{ t('admin.password') }}" required style="flex:1">
+    <button class="btn btn-primary" type="submit">{{ t('admin.create') }}</button>
   </form>
 
-  <h3 style="margin-top:24px">用户列表</h3>
+  <h3 style="margin-top:24px">{{ t('admin.user_list') }}</h3>
   <table class="md-body" style="width:100%;padding:0">
     <thead>
       <tr>
-        <th style="width:60px">ID</th>
-        <th>用户名</th>
-        <th style="width:100px">角色</th>
-        <th style="width:160px">创建时间</th>
-        <th style="width:280px">操作</th>
+        <th style="width:60px">{{ t('admin.id') }}</th>
+        <th>{{ t('admin.username') }}</th>
+        <th style="width:100px">{{ t('admin.role') }}</th>
+        <th style="width:160px">{{ t('admin.created_at') }}</th>
+        <th style="width:280px">{{ t('admin.actions') }}</th>
       </tr>
     </thead>
     <tbody>
@@ -1592,20 +1899,20 @@ ADMIN_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
         <td>{{ u.id }}</td>
         <td>{{ u.username }}</td>
         <td>
-          {% if is_admin(u) %}<span class="badge badge-admin">管理员</span>
-          {% else %}<span class="badge badge-user">普通</span>{% endif %}
+          {% if is_admin(u) %}<span class="badge badge-admin">{{ t('common.admin') }}</span>
+          {% else %}<span class="badge badge-user">{{ t('admin.role_user') }}</span>{% endif %}
         </td>
         <td class="muted">{{ u.created_at or '-' }}</td>
         <td>
           <form method="post" action="{{ url_for('admin_reset_password', user_id=u.id) }}"
                 class="actions" style="display:inline-flex;gap:4px">
-            <input name="password" placeholder="新密码" required style="width:120px">
-            <button class="btn btn-sm" type="submit">重置</button>
+            <input name="password" placeholder="{{ t('admin.new_password') }}" required style="width:120px">
+            <button class="btn btn-sm" type="submit">{{ t('admin.reset') }}</button>
           </form>
           {% if u.username != admin_name %}
           <form method="post" action="{{ url_for('admin_delete_user', user_id=u.id) }}"
-                style="display:inline" onsubmit="return confirm('确认删除用户 {{ u.username }}？')">
-            <button class="btn btn-sm btn-danger" type="submit">删除</button>
+                style="display:inline" onsubmit="return confirm({{ (t('admin.delete_confirm') % u.username)|tojson|forceescape }})">
+            <button class="btn btn-sm btn-danger" type="submit">{{ t('common.delete') }}</button>
           </form>
           {% endif %}
         </td>
@@ -1618,7 +1925,7 @@ ADMIN_HTML = BASE_HTML.replace("{% block body %}{% endblock %}", """
 
 SHARE_HTML = """
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'zh-CN' if current_lang() == 'zh' else 'en' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1676,6 +1983,11 @@ SHARE_HTML = """
 </div>
 
 <script>
+var SHARE_I18N = {
+  copyButton: {{ t('copy.button')|tojson }},
+  copyDone: {{ t('copy.done')|tojson }},
+  tocTitle: {{ t('toc.title')|tojson }}
+};
 function fallbackCopy(text){
   try{
     var ta=document.createElement('textarea');
@@ -1688,7 +2000,7 @@ function copyText(text,btn){
   var done=function(){
     if(!btn)return;
     var old=btn.textContent;
-    btn.textContent='已复制';btn.classList.add('copied');
+    btn.textContent=SHARE_I18N.copyDone;btn.classList.add('copied');
     setTimeout(function(){btn.textContent=old;btn.classList.remove('copied');},1500);
   };
   if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -1699,7 +2011,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.querySelectorAll('.md-body pre').forEach(function(pre){
     if(pre.querySelector('.code-copy-btn'))return;
     var btn=document.createElement('button');
-    btn.className='code-copy-btn';btn.type='button';btn.textContent='复制';
+    btn.className='code-copy-btn';btn.type='button';btn.textContent=SHARE_I18N.copyButton;
     btn.addEventListener('click',function(e){
       e.preventDefault();
       var code=pre.querySelector('code');
@@ -1708,14 +2020,14 @@ document.addEventListener('DOMContentLoaded',function(){
     pre.appendChild(btn);
   });
 
-  // v7：生成目录
+  // v7: build table of contents
   var content = document.getElementById('doc-content');
   var toc = document.getElementById('doc-toc');
   if (content && toc){
     var heads = content.querySelectorAll('h2, h3');
     if (heads.length < 2){ toc.style.display = 'none'; }
     else {
-      var html = '<div class="toc-title">目录</div><ul>';
+      var html = '<div class="toc-title">' + SHARE_I18N.tocTitle + '</div><ul>';
       heads.forEach(function(h){
         if (!h.id) h.id = 'h-' + Math.random().toString(36).slice(2, 8);
         var level = h.tagName === 'H2' ? 1 : 2;
@@ -1758,6 +2070,18 @@ def folders_for_select(conn, user):
 
 
 # ----------------------------
+# 路由：语言切换
+# ----------------------------
+@app.route("/lang/<code>")
+def set_lang(code):
+    session["lang"] = "en" if code == "en" else "zh"
+    target = request.referrer
+    if not target or not target.startswith(request.host_url):
+        target = url_for("index")
+    return redirect(target)
+
+
+# ----------------------------
 # 路由：认证
 # ----------------------------
 @app.route("/login", methods=["GET", "POST"])
@@ -1770,15 +2094,17 @@ def login():
         conn.close()
         if u and check_password_hash(u["password_hash"], password):
             session["user_id"] = u["id"]
-            flash("登录成功", "success")
+            flash(t("flash.login_ok"), "success")
             return redirect(request.args.get("next") or url_for("index"))
-        flash("用户名或密码错误", "error")
-    return render_template_string(LOGIN_HTML, title="登录", user=None, is_admin=is_admin)
+        flash(t("flash.login_fail"), "error")
+    return render_template_string(LOGIN_HTML, title=t("title.login"), user=None, is_admin=is_admin)
 
 
 @app.route("/logout")
 def logout():
+    lang = session.get("lang", DEFAULT_LANG)
     session.clear()
+    session["lang"] = lang
     return redirect(url_for("login"))
 
 
@@ -1812,9 +2138,9 @@ def index():
 
     return render_template_string(
         BASE_HTML.replace("{% block body %}{% endblock %}",
-                          "<div class='card'><h2>还没有文档</h2>"
-                          "<p class='muted'>点击右上角「+ 新建文档」开始。</p></div>"),
-        title="首页", user=user, folders=folders, docs_by_folder=docs_by_folder,
+                          "<div class='card'><h2>{{ t('index.empty_heading') }}</h2>"
+                          "<p class='muted'>{{ t('index.empty_hint') }}</p></div>"),
+        title=t("title.home"), user=user, folders=folders, docs_by_folder=docs_by_folder,
         active_doc_id=None, is_admin=is_admin
     )
 
@@ -1831,7 +2157,7 @@ def new_folder():
     if visibility not in ("private", "shared"):
         visibility = "private"
     if not name:
-        flash("列表名称不能为空", "error")
+        flash(t("flash.folder_name_required"), "error")
         return redirect(url_for("index"))
     conn = get_db()
     conn.execute(
@@ -1840,7 +2166,8 @@ def new_folder():
     )
     conn.commit()
     conn.close()
-    flash("列表创建成功（%s）" % ("共享" if visibility == "shared" else "私有"), "success")
+    flash(t("flash.folder_created") % (t("folder.shared") if visibility == "shared" else t("folder.private")),
+          "success")
     return redirect(url_for("index"))
 
 
@@ -1866,13 +2193,13 @@ def edit_folder(folder_id):
         )
         conn.commit()
         conn.close()
-        flash("列表已更新", "success")
+        flash(t("flash.folder_updated"), "success")
         return redirect(url_for("index"))
 
     conn.close()
     _, docs_by_folder = sidebar_context(user, active_doc_id=None)
     return render_template_string(
-        FOLDER_EDIT_HTML, title="编辑列表", user=user, folder=folder,
+        FOLDER_EDIT_HTML, title=t("title.edit_folder"), user=user, folder=folder,
         folders=[], docs_by_folder=docs_by_folder, active_doc_id=None, is_admin=is_admin
     )
 
@@ -1891,8 +2218,8 @@ def toggle_folder_visibility(folder_id):
     conn.execute("UPDATE folders SET visibility=? WHERE id=?", (new_vis, folder_id))
     conn.commit()
     conn.close()
-    flash("列表「%s」已切换为 %s" % (
-        folder["name"], "共享" if new_vis == "shared" else "私有"
+    flash(t("flash.folder_toggled") % (
+        folder["name"], t("folder.shared") if new_vis == "shared" else t("folder.private")
     ), "success")
     return redirect(url_for("index"))
 
@@ -1914,7 +2241,7 @@ def delete_folder(folder_id):
     conn.execute("DELETE FROM folders WHERE id=?", (folder_id,))
     conn.commit()
     conn.close()
-    flash("列表已删除，原列表下的文档已移到未归档", "success")
+    flash(t("flash.folder_deleted"), "success")
     return redirect(url_for("index"))
 
 
@@ -1929,7 +2256,7 @@ def new_doc():
     folders = folders_for_select(conn, user)
 
     if request.method == "POST":
-        title = request.form.get("title", "").strip() or "未命名文档"
+        title = request.form.get("title", "").strip() or t("common.untitled_doc")
         kind = request.form.get("kind", "doc")
         if kind not in ("doc", "table", "html"):
             kind = "doc"
@@ -1950,7 +2277,7 @@ def new_doc():
         new_id = cur.lastrowid
         conn.commit()
         conn.close()
-        flash("文档已创建", "success")
+        flash(t("flash.doc_created"), "success")
         if kind == "table":
             return redirect(url_for("edit_doc", doc_id=new_id))
         return redirect(url_for("view_doc", doc_id=new_id))
@@ -1958,7 +2285,7 @@ def new_doc():
     conn.close()
     _, docs_by_folder = sidebar_context(user)
     return render_template_string(
-        NEWDOC_HTML, title="新建", user=user, folders=folders,
+        NEWDOC_HTML, title=t("title.new"), user=user, folders=folders,
         docs_by_folder=docs_by_folder, active_doc_id=None, is_admin=is_admin
     )
 
@@ -1975,7 +2302,7 @@ def edit_doc(doc_id):
     kind = (doc["kind"] if "kind" in doc.keys() else "doc") or "doc"
 
     if request.method == "POST":
-        title = request.form.get("title", "").strip() or "未命名文档"
+        title = request.form.get("title", "").strip() or t("common.untitled_doc")
         folder_id = request.form.get("folder_id") or None
 
         if folder_id and not can_view_folder(conn, user, folder_id):
@@ -1995,7 +2322,7 @@ def edit_doc(doc_id):
             )
         conn.commit()
         conn.close()
-        flash("文档已保存", "success")
+        flash(t("flash.doc_saved"), "success")
         return redirect(url_for("view_doc", doc_id=doc_id))
 
     conn.close()
@@ -2004,14 +2331,14 @@ def edit_doc(doc_id):
     if kind == "table":
         cols, rows, header = load_table(doc["content"])
         return render_template_string(
-            TABLE_EDIT_HTML, title="编辑表格", user=user, doc=doc, folders=folders,
+            TABLE_EDIT_HTML, title=t("title.edit_table"), user=user, doc=doc, folders=folders,
             docs_by_folder=docs_by_folder, active_doc_id=doc_id, is_admin=is_admin,
             table_data={"cols": cols, "rows": rows, "header": header}
         )
 
     template = HTML_EDIT_HTML if kind == "html" else EDIT_HTML
     return render_template_string(
-        template, title="编辑文档", user=user, doc=doc, folders=folders,
+        template, title=t("title.edit_doc"), user=user, doc=doc, folders=folders,
         docs_by_folder=docs_by_folder, active_doc_id=doc_id, is_admin=is_admin
     )
 
@@ -2097,20 +2424,20 @@ def api_table_save(doc_id):
     doc = get_accessible_doc(conn, user, doc_id)
     if not doc:
         conn.close()
-        return app.response_class(json.dumps({"ok": False, "error": "文档不存在"}),
+        return app.response_class(json.dumps({"ok": False, "error": t("api.doc_not_found")}),
                                   mimetype="application/json"), 404
     kind = (doc["kind"] if "kind" in doc.keys() else "doc") or "doc"
     if kind != "table":
         conn.close()
-        return app.response_class(json.dumps({"ok": False, "error": "不是表格文档"}),
+        return app.response_class(json.dumps({"ok": False, "error": t("api.not_table")}),
                                   mimetype="application/json"), 400
     if not (is_admin(user) or doc["owner_id"] == user["id"]):
         conn.close()
-        return app.response_class(json.dumps({"ok": False, "error": "无编辑权限"}),
+        return app.response_class(json.dumps({"ok": False, "error": t("api.no_permission")}),
                                   mimetype="application/json"), 403
 
     data = request.get_json(silent=True) or {}
-    title = (data.get("title") or doc["title"] or "未命名表格").strip()[:200]
+    title = (data.get("title") or doc["title"] or t("common.untitled_table")).strip()[:200]
     folder_id = data.get("folder_id") or None
     if folder_id and not can_view_folder(conn, user, folder_id):
         folder_id = None
@@ -2119,7 +2446,7 @@ def api_table_save(doc_id):
     rows_in = data.get("rows") or []
     if not cols:
         conn.close()
-        return app.response_class(json.dumps({"ok": False, "error": "至少需要一列"}),
+        return app.response_class(json.dumps({"ok": False, "error": t("api.need_one_col")}),
                                   mimetype="application/json"), 400
     width = len(cols)
     rows = []
@@ -2163,7 +2490,7 @@ def delete_doc(doc_id):
     conn.execute("DELETE FROM documents WHERE id=?", (doc_id,))
     conn.commit()
     conn.close()
-    flash("文档已删除", "success")
+    flash(t("flash.doc_deleted"), "success")
     return redirect(url_for("index"))
 
 
@@ -2187,13 +2514,13 @@ def move_doc(doc_id):
         )
         conn.commit()
         conn.close()
-        flash("文档已移动", "success")
+        flash(t("flash.doc_moved"), "success")
         return redirect(url_for("index"))
 
     conn.close()
     _, docs_by_folder = sidebar_context(user, active_doc_id=doc_id)
     return render_template_string(
-        MOVE_HTML, title="移动文档", user=user, doc=doc, folders=folders,
+        MOVE_HTML, title=t("title.move"), user=user, doc=doc, folders=folders,
         docs_by_folder=docs_by_folder, active_doc_id=doc_id, is_admin=is_admin
     )
 
@@ -2211,7 +2538,7 @@ def admin_home():
     conn.close()
     _, docs_by_folder = sidebar_context(user)
     return render_template_string(
-        ADMIN_HTML, title="用户管理", user=user, users=users,
+        ADMIN_HTML, title=t("title.admin"), user=user, users=users,
         folders=[], docs_by_folder=docs_by_folder, active_doc_id=None,
         is_admin=is_admin, admin_name=ADMIN_USERNAME
     )
@@ -2224,13 +2551,13 @@ def admin_create_user():
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
     if not username or not password:
-        flash("用户名和密码不能为空", "error")
+        flash(t("flash.username_pwd_required"), "error")
         return redirect(url_for("admin_home"))
     conn = get_db()
     exists = conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
     if exists:
         conn.close()
-        flash("用户名已存在", "error")
+        flash(t("flash.username_exists"), "error")
         return redirect(url_for("admin_home"))
     conn.execute(
         "INSERT INTO users (username, password_hash, is_admin, created_at) VALUES (?,?,0,?)",
@@ -2238,7 +2565,7 @@ def admin_create_user():
     )
     conn.commit()
     conn.close()
-    flash("用户 %s 创建成功" % username, "success")
+    flash(t("flash.user_created") % username, "success")
     return redirect(url_for("admin_home"))
 
 
@@ -2248,7 +2575,7 @@ def admin_create_user():
 def admin_reset_password(user_id):
     password = request.form.get("password", "")
     if not password:
-        flash("新密码不能为空", "error")
+        flash(t("flash.new_pwd_required"), "error")
         return redirect(url_for("admin_home"))
     conn = get_db()
     u = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
@@ -2260,7 +2587,7 @@ def admin_reset_password(user_id):
     )
     conn.commit()
     conn.close()
-    flash("已重置用户 %s 的密码" % u["username"], "success")
+    flash(t("flash.pwd_reset") % u["username"], "success")
     return redirect(url_for("admin_home"))
 
 
@@ -2274,12 +2601,12 @@ def admin_delete_user(user_id):
         conn.close(); abort(404)
     if u["username"] == ADMIN_USERNAME:
         conn.close()
-        flash("不能删除管理员账号", "error")
+        flash(t("flash.cannot_delete_admin"), "error")
         return redirect(url_for("admin_home"))
     conn.execute("DELETE FROM users WHERE id=?", (user_id,))
     conn.commit()
     conn.close()
-    flash("用户 %s 已删除" % u["username"], "success")
+    flash(t("flash.user_deleted") % u["username"], "success")
     return redirect(url_for("admin_home"))
 
 

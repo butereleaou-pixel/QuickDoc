@@ -68,6 +68,7 @@ Three document types are supported: **Markdown**, **Table**, and **HTML page**.
 
 **文档管理**
 
+- 界面支持**中文 / English 一键切换**，登录页与顶栏均可切换，选择记在会话里
 - 文档按列表归档，共享 / 私有可见性一键切换
 - 公开分享链接，无需登录即可只读查看
 - 多用户支持，管理员可创建账号、重置密码、删除账号
@@ -172,6 +173,7 @@ QUICKDOC_SECRET_KEY=your-secret-key python app.py
 
 **Document management**
 
+- **Chinese / English UI switching** from the login page or the top bar, remembered per session
 - Organize documents into lists with one-click shared / private visibility switching
 - Public read-only share links, accessible without login
 - Multi-user support: admins can create accounts, reset passwords and delete accounts
