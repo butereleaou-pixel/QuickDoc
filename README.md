@@ -14,7 +14,7 @@ Three document types are supported: **Markdown**, **Table**, and **HTML page**.
 
 ## 在线演示 / Live Demo
 
-<http://101.201.59.190:8900>
+<https://service.hotblaz.com>
 
 | 演示账号 / Demo account | 密码 / Password |
 |---|---|
